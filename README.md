@@ -65,7 +65,17 @@ One answer is one JSON array. One or more queries (`find`, `def-use`, `root`, by
 - Not Aura. Aura is an AI-native Lisp — 代码自己进化: running code proposes new source, `evo:trial` keeps or rolls it back, no restart.
 - Not control-policy data. `skip`, `persist`, `restore`, `yield`, and `heal` are not training targets.
 - Not live `synthesize:define`.
-- Not a place for customer or proprietary trajectories. Weights stay out of git (`checkpoints/` is ignored). Traces already in the tree are from public Aura programs, the teacher, and `catalog/`.
+
+## Trajectories
+
+Trajectory JSONL is tracked and committed. Success and failure are both first-class: KEEP and ROLLBACK, accepted rows and failed attempts.
+
+- `data/raw/`
+- synth `accepted.jsonl` and `attempts.jsonl`
+- pipeline collect output: `units.jsonl`, `labeled.jsonl`, `train.jsonl`, `eval.jsonl`, `negatives-train.jsonl`, `negatives-eval.jsonl`, `sft.jsonl`, including under `runs/` when that is the collect out dir
+- rollout hops
+
+Weights and checkpoints stay out of git (`checkpoints/`, `*.pt`, `*.safetensors`, `*.bin`). The secret and absolute-path export gates still apply. Do not commit API keys.
 
 ## Learn more
 
