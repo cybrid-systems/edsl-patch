@@ -16,5 +16,5 @@ If the plan line has `budget=off` or `target=0`, stop. Do not farm.
 - Do not escalate the preset mid-session.
 - Do not pass `--budget full` unless the operator said full.
 - Default is `smoke`.
-- Do not commit `data/raw/`.
+- Commit trajectory JSONL, including `data/raw/`. KEEP and ROLLBACK both go in. Leave weights, checkpoints, and API keys out.
 - On `catalog-exhausted`, edit only `catalog/projects/<id>/` up to `max-catalog-edits`, then `catalog.py --check --projects`.

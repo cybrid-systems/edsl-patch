@@ -8,6 +8,7 @@ checkpoints/
 *.safetensors
 *.bin
 wandb/
-runs/
 .strand/
+# collect --keep-trees materializes git archives under <out>/.trees; not trajectories
+**/.trees/
 catalog/projects/budget.env
