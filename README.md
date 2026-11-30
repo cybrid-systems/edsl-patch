@@ -1,125 +1,81 @@
 # edsl-patch
 
-**Post-training for Aura EDSL query + synthesis patches.** Not a Unify span. Not a Strand loop.
+Post-training data for [Aura](https://github.com/cybrid-systems/aura) — 失败喂下一轮: the current model proposes one EDSL patch, Aura keeps or rolls it back, and that trajectory trains the next proposer.
 
-Given an Aura program, the trained model emits a structured patch sequence the host already knows how to apply — query first, then one hard synthesis. Not a free Lisp essay. Apply never calls an LLM.
+## The loop
 
+1. The current model proposes one mutation: name-based queries, then one `rebind` (or a `refuse`).
+2. Aura applies it and runs tests. The outcome is KEEP or ROLLBACK.
+3. The trajectory is stored whole: the proposal, the apply result, the fail reason, and whether it was kept.
+4. KEEP with passing tests becomes SFT. A failure that has a better correction becomes a DPO pair, or a negative. Failures are clustered and backfilled.
+5. Training is a small LoRA. The backend is mlx-lm LoRA / QLoRA on Apple Silicon (M5 Ultra): SFT now, DPO-style later. Upstream mlx-lm has no DPO trainer ([ml-explore/mlx-lm#417](https://github.com/ml-explore/mlx-lm/pull/417) closed unmerged).
+6. A frozen Aura regression set is the promotion gate. An adapter is kept only when that set shows no regression. Then the loop repeats.
+
+Rows are chat JSONL. Train with `mask_prompt=true` so the loss falls on the proposal. A few hundred clean trajectories are the quality bar. Start on Qwen to prove the pipe, or on DeepSeek V4.1 Flash (MLX 4-bit).
+
+That flywheel is the goal. What runs today collects and labels traces: git diffs of public Aura programs, a MiniMax teacher, and the rewrite seeds in `catalog/`. Checked-in work stops at those labeled traces. Training and promotion are still ahead of this tree.
+
+## Install
+
+Python 3. Tests and the collector use the standard library.
+
+Aura nightly is the intended host. Its install is one script, and the rolling image is `ghcr.io/cybrid-systems/aura:nightly`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cybrid-systems/aura/main/install.sh | sh
 ```
-Aura source
-    →  patch sequence
-         query*  (find | def-use | root)
-         synthesis  (rebind | fill)
-    →  apply on Aura  (set-code → query → mutate:rebind)
-    →  keep iff post-source matches
+
+```sh
+docker run --rm -v "$PWD:/w" -w /w ghcr.io/cybrid-systems/aura:nightly main.aura
 ```
 
-## What this is
+The collector runs the build recorded in [`pins/aura-host.json`](pins/aura-host.json) (Aura `133d701`). That pin is not current Aura nightly. Synth batches read [`pins/aura-host-synth.json`](pins/aura-host-synth.json), whose `aura_sha` is unknown.
 
-| In | Out |
-|----|-----|
-| Aura program + known transform | One **patch sequence** |
-| Host: [Aura](https://github.com/cybrid-systems/aura) `(query :op)` / `mutate:rebind` | Ops the engine already has |
+## Quick start
 
-A patch is a JSON array (see `schema/patch.md`). Query locates. Synthesis mutates. A lambda body is allowed **only** as `rebind.body`, never as the whole answer.
+From a checkout of this repo:
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+With that pinned binary on `AURA_BIN` (or `--aura-bin`):
+
+```sh
+python3 -m scripts.pipeline selftest
+python3 -m scripts.pipeline collect --repo <path> --out <dir> --export
+```
+
+`selftest` prints one JSON object and exits 0 when the pin matches and the keep-gate passes. `collect` writes `<dir>/report.json` with KEEP, ROLLBACK, the gates, and `export_allowed`. `--export` writes `sft.jsonl` when every blocking gate passes. Training and promotion have no command here.
+
+## What a patch is
+
+One answer is one JSON array. One or more queries (`find`, `def-use`, `root`, by name), then one `rebind` or a `refuse`. `fill` is legal only for a template already registered on the host. `rebind.body` is a single `(lambda …)` form. Host apply does not call a model: `set-code`, then the queries, then `mutate:rebind`. Export is chat JSONL, and the assistant message is that array.
+
+```json
+[
+  {"kind": "query", "op": "find", "name": "f"},
+  {"kind": "query", "op": "def-use", "name": "f"},
+  {"kind": "synthesis", "op": "rebind", "name": "f", "body": "(lambda (x) (if (< x 0) (* x -1) x))", "summary": "abs"}
+]
+```
 
 ## What this is not
 
-- Not Aura (language/host).
-- Not Strand (the seed that produces some traces).
-- Not Unify (live MiniMax evolve + issue pump).
-- Not live `synthesize:define` (nested LLM).
-- Not v1 control-policy (`skip` / `persist` / `restore` / `yield`) — later track.
-- Weights stay out of git (`checkpoints/`). Raw jsonl under `data/raw/` is tracked.
+- Not Aura. Aura is an AI-native Lisp — 代码自己进化: running code proposes new source, `evo:trial` keeps or rolls it back, no restart.
+- Not control-policy data. `skip`, `persist`, `restore`, `yield`, and `heal` are not training targets.
+- Not live `synthesize:define`.
+- Not a place for customer or proprietary trajectories. Weights stay out of git (`checkpoints/` is ignored). Traces already in the tree are from public Aura programs, the teacher, and `catalog/`.
 
-## Layout
+## Learn more
 
-```text
-edsl-patch/
-├── schema/patch.md     # legal query + synthesis ops
-├── schema/sample.md    # SFT jsonl record
-├── schema/apply.md     # host apply I/O
-├── schema/collect.md   # git harvest from Unify KV / spans
-├── lessons/            # teacher seeds (source_0 + source_1 intent)
-├── catalog/            # L0 plants + L1 rewrites; catalog/projects/ budget
-├── lib/farm.aura       # in-process star-mode plant/query/rebind
-├── lib/teacher.aura    # namer / binder / helper agents (no mutate)
-├── examples/           # apply-verified goldens
-├── scripts/            # apply / ingest / teach / collect / farm / export_sft
-└── tests/              # legal + apply + teacher + farm + budget
-```
-
-## Collection pipeline v2 (real code)
-
-`python3 -m scripts.pipeline collect --repo <path> --out <dir>` runs every stage on a pinned Aura
-host: per-define units → closed dependency context → strict apply + repo tests → KEEP/ROLLBACK +
-per-define intent → dedup + time holdout → quality report + export gates. See `schema/pipeline.md`.
-
-## Apply (host)
-
-Sibling checkouts, same parent as Strand:
-
-```text
-../aura-grok/build/aura
-```
-
-```bash
-python3 scripts/apply.py --sample examples/identity-to-abs.jsonl
-
-python3 -m unittest discover -s tests -v
-
-python3 scripts/ingest.py                  # cartesian catalog → data/raw/verified.jsonl
-python3 scripts/teach.py                   # teacher lessons + multi-agent variants
-python3 scripts/collect.py --doctor        # sibling + Aura layout (no jsonl)
-python3 scripts/collect.py --limit 5       # real Unify KV / span git rebinds (cap before apply)
-python3 scripts/collect.py --rewrite       # reshape business.jsonl: intent, focused context, re-apply
-python3 scripts/farm.py --rounds 24        # star-mode control transforms → data/raw/farm.jsonl
-python3 scripts/rollout.py --project twin-step --host dry-world --depth 4 --forks 4 --rounds 1
-python3 scripts/rollout.py --host aura --project session-hot --depth 1 --forks 2 --rounds 1 --plant tick-hold
-python3 scripts/rollout.py --project arith-core --plant arith-core.p0 --depth 1 --forks 4 --rounds 1
-python3 scripts/rollout.py --host aura --project arith-core --plant arith-core.p0 --depth 1 --forks 8 --rounds 1
-python3 scripts/rollout.py --project kv-mini --plant kv-mini.p0 --depth 1 --forks 4 --rounds 1
-python3 scripts/rollout.py --project list-fp --plant list-fp.p0 --depth 1 --forks 4 --rounds 1
-python3 scripts/rollout.py --host aura --project siblings
-python3 scripts/controller.py --project arith-core --plant arith-core.p0 --host aura --forks 8
-python3 scripts/farm.py --mode path --depth 4 --rounds 12   # chain post-source, re-plant every 4
-python3 scripts/export_sft.py --profile dialect data/raw/verified.jsonl data/raw/teacher.jsonl
-python3 scripts/export_sft.py --profile commercial \
-  data/raw/farm-world-twin-step.jsonl data/raw/farm-world-session-hot.jsonl \
-  data/raw/refuse.jsonl data/raw/farm.jsonl data/raw/teacher.jsonl
-```
-
-A `rebind` patch is:
-
-```scheme
-(query :find "f")
-(mutate:rebind "f" "(lambda (x) (if (< x 0) (* x -1) x))" "abs")
-```
-
-Decide / persist / restore stay Strand meanings and are **not** v1 training targets. Poison must not become a positive synthesis label.
-
-Farm samples are star-mode control transforms (`lib/farm.aura`). Git harvest stays `collect.py`. Teacher workers still do not mutate.
-
-`--profile commercial` mix: twin-step 40%, session-hot 20%, refuse 20%, L0 dialect 15%, teacher/business 5%. Empty vertical buckets are an error (exit 2), not silent arith fill — pass `--allow-partial` only for fixture tests. Commercial also refuses to emit if twin world/path keeps < 50 or session keeps < 30 unless `--allow-partial`. Depth-v2 farms (#33–#36) are a prerequisite. Drops: quote-only session (no `tick`), hardcoded `energy: 12.4` / `t: 40` demo observe, missing observe on step/tick plants. `--profile dialect` is the old flat concat. Sources longer than 12000 characters are dropped. A rebind with no intent is dropped. A prompt with more than one completion is dropped. Eval holdouts are never export inputs. Rollout JSONL: only `kind=hop` with `sft=true` and `advantage>0` (see `schema/rollout.md`).
-
-## Grok Build
-
-```bash
-cd edsl-patch
-grok
-```
-
-Then `/goal` the **open issue number** only, e.g. implement #2 exactly. Contract: `AGENTS.md`. Do not expand to other issues. Commit `data/raw/` tracks. Do not commit checkpoints. Default farm budget is `smoke` (`catalog/projects/BUDGET.md`).
-
-## Session budget (Grok Build)
-
-Default is `smoke`: 20 farm keeps, collect `--limit 5`, **zero** catalog edits.
-Auto-plan never selects `full` (3000 × 8). Host farm does not spend Grok tokens.
-
-```bash
-python3 scripts/farm_budget.py --plan --all
-```
-
-See `catalog/projects/BUDGET.md`. Override with `EDSL_PATCH_BUDGET=small` or `catalog/projects/budget.env` (gitignored).
+- [Patch sequence](schema/patch.md)
+- [Sample record](schema/sample.md)
+- [Host apply](schema/apply.md)
+- [Collection pipeline](schema/pipeline.md)
+- [Git harvest](schema/collect.md)
+- [Rollout record](schema/rollout.md)
+- [Legacy control traces](schema/trace.md)
 
 ## License
 
