@@ -28,6 +28,8 @@ import sys
 import subprocess
 import threading
 import time
+import os
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -42,11 +44,12 @@ from pipeline.intent import load_minimax  # noqa: E402
 from pipeline.context import RepoIndex, build_context  # noqa: E402
 from pipeline.label import load_check  # noqa: E402
 from pipeline.report import ABS  # noqa: E402
+from synth_store import StoreError, context_id, write_round  # noqa: E402
 from pipeline.units import is_harness, ls_aura, top_forms  # noqa: E402
 from parse_aura import MAX_FOCUS_CHARS  # noqa: E402
 
 TASKS = ("locate", "deps", "fill")
-DEFAULT_MODEL = "MiniMax-M3.1-Flash"
+DEFAULT_MODEL = "MiniMax-M4"
 
 DESCRIBE = """Language: Aura (a Scheme dialect). Here is one function definition:
 
@@ -64,23 +67,69 @@ def _usage_add(acc: dict, data: dict) -> None:
     acc["calls"] = acc.get("calls", 0) + 1
 
 
-def chat(cfg: dict, messages: list[dict], usage: dict, *, max_tokens: int = 8000, temperature: float = 0.2) -> tuple[str, float]:
+# M4 thinks long (~50 tok/s, up to 24k tokens on fill): a read timeout below ~10 min cuts real answers.
+CALL_TIMEOUT = 900
+_THROTTLE = threading.Lock()
+_backoff_until = [0.0]
+
+
+def _api_error(e: Exception, key: str) -> str:
+    if isinstance(e, urllib.error.HTTPError):
+        try:
+            body = e.read().decode("utf-8", "replace")[:300]
+        except Exception:  # noqa: BLE001
+            body = ""
+        msg = f"http {e.code}: {body}"
+    else:
+        msg = f"{type(e).__name__}: {e}"[:300]
+    return msg.replace(key, "<key>") if key else msg
+
+
+def chat(cfg: dict, messages: list[dict], usage: dict, *, max_tokens: int = 8000, temperature: float = 0.2,
+         info: dict | None = None) -> tuple[str, float]:
+    """One completion. `info` (if given) receives finish_reason, think_chars, tokens, or the API error."""
     body = {"model": cfg["model"], "messages": messages, "max_tokens": max_tokens, "temperature": temperature}
     t0 = time.time()
-    for attempt in range(3):
+    info = info if info is not None else {}
+    for attempt in range(5):
+        wait = _backoff_until[0] - time.time()
+        if wait > 0:
+            time.sleep(wait)
         try:
             req = urllib.request.Request(
                 cfg["base"] + "/chat/completions",
                 data=json.dumps(body).encode(),
                 headers={"Authorization": "Bearer " + cfg["_key"], "Content-Type": "application/json"},
             )
-            with urllib.request.urlopen(req, timeout=240) as resp:
+            with urllib.request.urlopen(req, timeout=CALL_TIMEOUT) as resp:
                 data = json.load(resp)
+            base = data.get("base_resp") or {}
+            if base.get("status_code") not in (None, 0):
+                raise RuntimeError(f"base_resp {base.get('status_code')}: {str(base.get('status_msg'))[:200]}")
             _usage_add(usage, data)
-            text = data["choices"][0]["message"]["content"] or ""
+            ch = data["choices"][0]
+            text = ch["message"].get("content") or ""
+            think = re.findall(r"(?s)<think>(.*?)</think>", text)
+            u = data.get("usage") or {}
+            info.update({"finish_reason": ch.get("finish_reason"), "model": data.get("model"),
+                         "think_chars": sum(len(t) for t in think) + len(ch["message"].get("reasoning_content") or ""),
+                         "prompt_tokens": u.get("prompt_tokens"), "completion_tokens": u.get("completion_tokens"),
+                         "attempts": attempt + 1})
+            info.pop("error", None)
             return re.sub(r"(?s)<think>.*?</think>", "", text).strip(), time.time() - t0
-        except Exception:  # noqa: BLE001 - network / API: retry, then give up
-            time.sleep(2 * (attempt + 1))
+        except Exception as e:  # noqa: BLE001 - network / API: retry, then give up with the reason
+            info["error"] = _api_error(e, cfg.get("_key", ""))
+            info["attempts"] = attempt + 1
+            throttled = isinstance(e, urllib.error.HTTPError) and e.code in (429, 503) or "rate" in info["error"].lower()
+            if isinstance(e, TimeoutError) or "timed out" in info["error"]:
+                info["timeouts"] = info.get("timeouts", 0) + 1
+                if info["timeouts"] >= 2:  # a second full-length timeout: give up, it is recorded as INFRA
+                    break
+            delay = (10 if throttled else 2) * (attempt + 1)
+            if throttled:
+                with _THROTTLE:  # every worker backs off together on a rate limit
+                    _backoff_until[0] = max(_backoff_until[0], time.time() + delay)
+            time.sleep(delay)
     return "", time.time() - t0
 
 
@@ -271,6 +320,8 @@ def leaks_name(text: str, name: str) -> bool:
 EXAMPLE = (
     'Example answer: [{"kind":"query","op":"find","name":"f"},{"kind":"query","op":"def-use","name":"g"},'
     '{"kind":"synthesis","op":"rebind","name":"f","body":"(lambda (x) (g x))","summary":"why"}]'
+    "\nEvery find / def-use must name a define that exists in this file; builtins and stdlib functions "
+    "are not queryable (an empty query fails the whole patch)."
 )
 
 
@@ -301,6 +352,7 @@ def judge(task: str, c: dict, patch: list[dict], src: str, timeout: int) -> dict
         validate_patch(patch)
     except PatchError as e:
         v["reason"] = "schema:" + str(e)[:80]
+        v["detail"] = str(e)[:4000]
         return v
     v["schema_ok"] = True
     last = patch[-1]
@@ -309,30 +361,46 @@ def judge(task: str, c: dict, patch: list[dict], src: str, timeout: int) -> dict
         return v
     if task in ("locate", "deps") and last["name"] != c["name"]:
         v["reason"] = "wrong-target"
+        v["detail"] = {"want": c["name"], "got": last.get("name")}
         return v
     if task == "deps":
         got = sorted({s["name"] for s in patch[:-1] if s.get("op") == "def-use"} - {c["name"]})
         v["deps_got"] = got
         if got != c["callees"]:
             v["reason"] = "deps-mismatch"
+            v["detail"] = {"want": c["callees"], "got": got, "missing": sorted(set(c["callees"]) - set(got)),
+                           "extra": sorted(set(got) - set(c["callees"]))}
             return v
     if task in ("locate", "deps") and not bodies_equivalent(last["body"], c["body"]):
         v["reason"] = "body-changed"
+        v["detail"] = {"want": c["body"][:4000], "got": str(last.get("body"))[:4000]}
         return v
     try:
         res = apply_patch(src, patch, timeout=timeout)
         v["apply_ok"] = apply_succeeded(res)
         if not v["apply_ok"]:
-            det = (res.get("synthesis") or {}).get("detail")
-            v["reason"] = "host-reject:" + json.dumps(det)[:160]
+            syn = res.get("synthesis") or {}
+            det = syn.get("detail")
+            qs = [q for q in patch if q.get("kind") == "query"]
+            empty = [f"{q.get('op')} {q.get('name', '')}".strip() for q, r in zip(qs, res.get("query") or [])
+                     if isinstance(r, dict) and r.get("empty")]
+            if syn.get("ok") is True and empty:
+                v["reason"] = "query-empty:" + ", ".join(empty)[:120]
+            else:
+                v["reason"] = "host-reject:" + json.dumps(det)[:160]
+            dj = json.dumps(det, ensure_ascii=False)
+            v["detail"] = {"synthesis": det if len(dj) <= 8000 else dj[:8000], "synthesis_ok": syn.get("ok"),
+                           "empty_queries": empty}
             return v
     except PatchError as e:
         v["reason"] = "host-error:" + str(e)[:120]
+        v["detail"] = str(e)[:4000]
         return v
     if task == "fill":
         v["exact"] = bodies_equivalent(last["body"], c["body"])
         if last["name"] != c["name"]:
             v["reason"] = "wrong-target"
+            v["detail"] = {"want": c["name"], "got": last.get("name")}
             return v
         bg = {"status": "pass", "why": "exact"} if v["exact"] else behavior_gate(c, last["body"], src)
         v["behavior"] = bg
@@ -351,45 +419,197 @@ def _test_of(task: str, v: dict) -> dict:
     return {"status": bg.get("status", "none"), "runs": bg.get("runs", []), "kind": "differential"}
 
 
-def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dict) -> list[dict]:
+def label_of(task: str, v: dict) -> str:
+    """KEEP: Aura gate passed with signal. KEEP_WEAK: a fill that applies but whose behavior gate saw
+    nothing comparable. ROLLBACK: the patch was judged and rejected. INFRA: no model answer (API)."""
+    if v.get("infra"):
+        return "INFRA"
+    if not v.get("pass"):
+        return "ROLLBACK"
+    if task == "fill" and (v.get("behavior") or {}).get("status") == "no-signal":
+        return "KEEP_WEAK"
+    return "KEEP"
+
+
+def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dict, host: dict | None = None) -> list[dict]:
+    """Every task on one define. Each row is a full trajectory: prompt by reference (context_id + hole),
+    the untruncated completion, the parsed patch, the Aura verdict with its detail, and API info."""
     out = []
-    desc, dt = chat(cfg, [{"role": "user", "content": DESCRIBE.format(form=c["form"][:4000])}], usage, temperature=0.2)
+    dinfo: dict = {}
+    desc, dt = chat(cfg, [{"role": "user", "content": DESCRIBE.format(form=c["form"][:4000])}], usage,
+                    temperature=0.2, info=dinfo)
     desc = " ".join(desc.replace("`", "").split())
-    if not desc or leaks_name(desc, c["name"]):
-        return [{"task": t, "name": c["name"], "verify": {"pass": False, "reason": "describe-failed"}, "latency": dt} for t in tasks]
+    cid = context_id(c["source"])
+    desc_failed = None
+    if not desc:
+        desc_failed = "api-error" if dinfo.get("error") else "empty"
+    elif leaks_name(desc, c["name"]):
+        desc_failed = "leaks-name"
     for task in tasks:
-        src, intent = task_prompt(task, c, desc)
-        user = src.strip() + "\nintent: " + intent
-        text, lat = chat(
-            cfg,
-            [{"role": "system", "content": SYSTEM_CONTRACT.strip() + "\n" + EXAMPLE}, {"role": "user", "content": user}],
-            usage,
-            max_tokens=16000,
-        )
-        try:
-            patch = parse_array(text)
-            v = judge(task, c, patch, src, timeout)
-        except (PatchError, json.JSONDecodeError, TypeError) as e:
-            patch, v = None, {"pass": False, "schema_ok": False, "reason": "parse:" + str(e)[:80]}
+        src, intent = task_prompt(task, c, desc or "?")
+        info: dict = {}
+        text, lat = "", 0.0
+        patch = None
+        if desc_failed:
+            v = {"pass": False, "schema_ok": False, "reason": "describe-failed:" + desc_failed,
+                 "infra": desc_failed == "api-error", "detail": dinfo.get("error") or desc[:400]}
+        else:
+            user = src.strip() + "\nintent: " + intent
+            text, lat = chat(
+                cfg,
+                [{"role": "system", "content": SYSTEM_CONTRACT.strip() + "\n" + EXAMPLE}, {"role": "user", "content": user}],
+                usage,
+                max_tokens=24000 if task == "fill" else 16000,
+                info=info,
+            )
+            if not text and info.get("error"):
+                v = {"pass": False, "schema_ok": False, "reason": "api-error", "infra": True, "detail": info["error"]}
+            else:
+                try:
+                    patch = parse_array(text)
+                    v = judge(task, c, patch, src, timeout)
+                except (PatchError, json.JSONDecodeError, TypeError) as e:
+                    why = "truncated" if info.get("finish_reason") == "length" else "parse"
+                    patch = None
+                    v = {"pass": False, "schema_ok": False, "reason": why + ":" + str(e)[:80], "detail": str(e)[:2000]}
         rid = "syn-" + task + "-" + hashlib.sha256((c["form"] + task).encode()).hexdigest()[:12]
+        label = label_of(task, v)
+        inp: dict = {"context_id": cid, "intent": intent}
+        if task == "fill":
+            inp["hole"] = {"start": c["start"], "end": c["end"],
+                           "text": f"(define {c['name']} (lambda {lambda_param_form(c['body'])} #f))"}
+        meta = {"synth_task": task, "name": c["name"], "gold_callees": c["callees"], "origin": c["origin"],
+                "teacher": cfg["model"], "gold_body": c["body"], "repo": c.get("repo"), "host": host}
         out.append({
             "id": rid,
             "task": task,
             "name": c["name"],
             "repo": c.get("repo"),
+            "context_id": cid,
+            "label": label,
             "latency": round(lat + (dt if task == tasks[0] else 0), 2),
+            "input": inp,
+            "describe": {"text": desc, "api": dinfo},
+            "completion": text,
+            "target": patch,
             "verify": v,
-            "raw": text[-4000:],
+            "api": info,
+            "meta": meta,
             "sample": {
                 "id": rid,
-                "input": {"source": src, "intent": intent},
+                "input": dict(inp),
                 "target": patch,
-                "verify": {"apply_ok": v.get("apply_ok", False), "label": "KEEP" if v.get("pass") else "DROP",
+                "verify": {"apply_ok": v.get("apply_ok", False), "label": label,
                            "test": _test_of(task, v), "synth": v},
-                "meta": {"synth_task": task, "name": c["name"], "gold_callees": c["callees"], "origin": c["origin"],
-                         "teacher": cfg["model"], "gold_body": c["body"], "repo": c.get("repo")},
+                "meta": meta,
             },
         })
+    return out
+
+
+def auto_workers(cap: int = 12) -> int:
+    """Threads mostly wait on the API; each one holds at most one Aura process. Leave the box headroom."""
+    cpus = os.cpu_count() or 4
+    try:
+        load1 = os.getloadavg()[0]
+    except OSError:
+        load1 = 0.0
+    mem_gb = 4.0
+    try:
+        for ln in Path("/proc/meminfo").read_text().splitlines():
+            if ln.startswith("MemAvailable:"):
+                mem_gb = int(ln.split()[1]) / 1024 / 1024
+    except OSError:
+        pass
+    by_cpu = int(max(1.0, cpus - load1)) + 2  # API wait dominates; Aura calls are short
+    by_mem = int((mem_gb - 2.0) / 0.4)         # keep 2 GB free; ~0.4 GB per Aura process at peak
+    return max(2, min(cap, by_cpu, by_mem))
+
+
+def prior_keys(paths: list[Path]) -> set[str]:
+    """(name, whitespace-normalized gold body) of defines earlier rounds already used."""
+    keys: set[str] = set()
+    for p in paths:
+        for l in p.read_text(encoding="utf-8").splitlines():
+            if not l.strip():
+                continue
+            m = json.loads(l).get("meta") or {}
+            if m.get("name") and m.get("gold_body"):
+                keys.add(m["name"] + "\0" + " ".join(m["gold_body"].split()))
+    return keys
+
+
+def _host_prefixes() -> list[str]:
+    out = []
+    for k in ("AURA_BIN", "AURA_LIB"):
+        v = os.environ.get(k)
+        if v:
+            out.append(str(Path(v).resolve().parent.parent if k == "AURA_BIN" else Path(v).resolve().parent))
+    return sorted(set(out), key=len, reverse=True)
+
+
+_TMP = re.compile(r"/tmp/edsl-(?:patch|probe)-[\w-]+")
+
+
+def scrub_rows(results: list[dict]) -> tuple[list[dict], int]:
+    """Aura error text can carry the host install path or the temp dir: replace them, then drop any row
+    that still matches the abs-path gate (counted in summary.dropped_abs_path)."""
+    pre = _host_prefixes()
+    out, dropped = [], 0
+    for r in results:
+        t = json.dumps(r, ensure_ascii=False)
+        for x in pre:
+            t = t.replace(x, "<aura-host>")
+        t = _TMP.sub("<tmp>", t)
+        if ABS.search(t):
+            dropped += 1
+            continue
+        out.append(json.loads(t))
+    return out, dropped
+
+
+def cand_key(c: dict) -> str:
+    return c["name"] + "\0" + " ".join(c["body"].split())
+
+
+def summarize(results: list[dict], tasks: tuple[str, ...]) -> dict:
+    out: dict = {"labels": {}, "tasks": {}}
+    for r in results:
+        out["labels"][r["label"]] = out["labels"].get(r["label"], 0) + 1
+    for t in tasks:
+        rs = [r for r in results if r["task"] == t]
+        reasons: dict[str, int] = {}
+        labels: dict[str, int] = {}
+        for r in rs:
+            labels[r["label"]] = labels.get(r["label"], 0) + 1
+            if not r["verify"].get("pass"):
+                k = str(r["verify"].get("reason", "?")).split(":")[0]
+                reasons[k] = reasons.get(k, 0) + 1
+        lat = sorted(r["latency"] for r in rs)
+        judged = [r for r in rs if r["label"] != "INFRA"]
+        st = out["tasks"][t] = {
+            "n": len(rs),
+            "judged": len(judged),
+            "schema_ok": sum(1 for r in rs if r["verify"].get("schema_ok")),
+            "pass": sum(1 for r in rs if r["verify"].get("pass")),
+            "pass_rate_judged": round(sum(1 for r in judged if r["verify"].get("pass")) / len(judged), 3) if judged else None,
+            "exact": sum(1 for r in rs if r["verify"].get("exact")),
+            "labels": labels,
+            "fail_reasons": reasons,
+            "latency_p50": lat[len(lat) // 2] if lat else None,
+            "by_repo": {},
+        }
+        for r in rs:
+            b = st["by_repo"].setdefault(str(r.get("repo")), {"n": 0, "pass": 0})
+            b["n"] += 1
+            b["pass"] += 1 if r["verify"].get("pass") else 0
+        if t == "fill":
+            beh: dict[str, int] = {}
+            for r in rs:
+                if "behavior" in r["verify"]:
+                    k = r["verify"]["behavior"]["status"]
+                    beh[k] = beh.get(k, 0) + 1
+            st["behavior"] = beh
     return out
 
 
@@ -398,82 +618,169 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pool", nargs="*", type=Path, help="pipeline rows (train/eval jsonl) whose contexts closed on the host")
     p.add_argument("--repo", action="append", type=Path, default=[], help="Aura repo checkout: build closed contexts at HEAD")
     p.add_argument("--per-repo-cap", type=int, default=60)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True, help="new round directory (written once, never rewritten)")
     p.add_argument("--n", type=int, default=20, help="defines to sample")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--tasks", default=",".join(TASKS))
-    p.add_argument("--model", default=DEFAULT_MODEL)
-    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--model", default=None, help=f"default: MINIMAX_MODEL from the env file, else {DEFAULT_MODEL}")
+    p.add_argument("--workers", default="auto", help="int, or auto (CPU load + free memory)")
     p.add_argument("--timeout", type=int, default=60)
     p.add_argument("--min-body", type=int, default=80)
     p.add_argument("--max-body", type=int, default=1500)
+    p.add_argument("--exclude", action="append", type=Path, default=[],
+                   help="earlier accepted/attempts jsonl: skip defines (name + body) they already used")
+    p.add_argument("--host-label", default=None, help="Aura host id recorded in every row (e.g. nightly commit)")
+    p.add_argument("--state-dir", type=Path, default=None,
+                   help="resume state (frozen candidates + finished defines); default <out>.partial; never commit it")
+    p.add_argument("--stop-partial", action="store_true", help="do not write the round if any define is missing")
     args = p.parse_args(argv)
     cfg = load_minimax()
     if not cfg:
         print("synth: no MiniMax config", file=sys.stderr)
         return 2
-    cfg["model"] = args.model
+    cfg["model"] = args.model or cfg.get("model") or DEFAULT_MODEL
+    try:
+        from synth_store import refuse_existing
+
+        refuse_existing(args.out)
+    except StoreError as e:
+        print(f"synth: {e}", file=sys.stderr)
+        return 3
+    workers = auto_workers() if args.workers == "auto" else int(args.workers)
+    print(f"synth: model={cfg['model']} workers={workers}", flush=True)
+    state = args.state_dir or args.out.with_name(args.out.name + ".partial")
+    state.mkdir(parents=True, exist_ok=True)
+    frozen = state / "cands.jsonl"
+    if frozen.is_file():
+        meta = json.loads((state / "pool.json").read_text(encoding="utf-8"))
+        cands = [json.loads(l) for l in frozen.read_text(encoding="utf-8").splitlines() if l.strip()]
+        n_pool, dedup, pool_sec, pool_stats = meta["pool_candidates"], meta["pool_dedup"], meta["pool_sec"], meta["pool_repos"]
+        print(f"synth: resume {state}: {len(cands)} frozen defines", flush=True)
+    else:
+        cands, n_pool, dedup, pool_sec, pool_stats = build_pool(args, workers)
+        with frozen.open("x", encoding="utf-8") as f:
+            for c in cands:
+                f.write(json.dumps(c, ensure_ascii=False) + "\n")
+        (state / "pool.json").write_text(json.dumps({"pool_candidates": n_pool, "pool_dedup": dedup, "pool_sec": pool_sec,
+                                                      "pool_repos": pool_stats}) + "\n", encoding="utf-8")
+    return run_round(args, cfg, workers, state, cands, n_pool, dedup, pool_sec, pool_stats)
+
+
+def build_pool(args, workers: int):
     rows = [json.loads(l) for path in args.pool for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
     pool = candidates(rows, args.min_body, args.max_body)
     pool_stats = []
     t_pool = time.time()
     for repo in args.repo:
-        got, st = repo_candidates(repo, args.per_repo_cap, args.seed, args.min_body, args.max_body, args.workers)
+        got, st = repo_candidates(repo, args.per_repo_cap, args.seed, args.min_body, args.max_body,
+                                  min(workers, max(2, (os.cpu_count() or 4) // 2)))
         print("synth: pool " + json.dumps(st), flush=True)
         pool += got
         pool_stats.append(st)
     pool_sec = round(time.time() - t_pool, 1)
-    n_pool = len(pool)
-    random.Random(args.seed).shuffle(pool)
-    cands = pool[: args.n]
+    prior = prior_keys(args.exclude)
+    seen: set[str] = set()
+    dedup = {"prior": 0, "dup": 0}
+    uniq = []
+    for c in pool:
+        k = cand_key(c)
+        if k in prior:
+            dedup["prior"] += 1
+            continue
+        if k in seen:
+            dedup["dup"] += 1
+            continue
+        seen.add(k)
+        uniq.append(c)
+    n_pool = len(uniq)
+    # Stable order before the seeded shuffle: repo_candidates fills its list from worker threads.
+    uniq.sort(key=lambda c: (str(c.get("origin")), c["name"]))
+    random.Random(args.seed).shuffle(uniq)
+    return uniq[: args.n], n_pool, dedup, pool_sec, pool_stats
+
+
+def usage_of(results: list[dict]) -> dict:
+    """Token totals from the rows themselves, so a resumed round still adds up."""
+    u = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
+    seen_desc = set()
+    for r in results:
+        infos = [r.get("api") or {}]
+        dk = (r.get("context_id"), r.get("name"))
+        if dk not in seen_desc:
+            seen_desc.add(dk)
+            infos.append((r.get("describe") or {}).get("api") or {})
+        for i in infos:
+            if i.get("completion_tokens") is not None:
+                u["prompt_tokens"] += int(i.get("prompt_tokens") or 0)
+                u["completion_tokens"] += int(i.get("completion_tokens") or 0)
+                u["calls"] += 1
+    return u
+
+
+def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_pool: int, dedup: dict,
+              pool_sec: float, pool_stats: list) -> int:
     tasks = tuple(t for t in args.tasks.split(",") if t in TASKS)
     usage: dict = {}
     t0 = time.time()
-    with ThreadPoolExecutor(args.workers) as ex:
-        results = [r for rs in ex.map(lambda c: run_one(cfg, c, tasks, args.timeout, usage), cands) for r in rs]
-    args.out.mkdir(parents=True, exist_ok=True)
-    with (args.out / "attempts.jsonl").open("w", encoding="utf-8") as f:
-        for r in results:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    with (args.out / "accepted.jsonl").open("w", encoding="utf-8") as f:
-        for r in results:
-            if r["verify"].get("pass"):
-                f.write(json.dumps(r["sample"], ensure_ascii=False) + "\n")
-    summary = {"model": cfg["model"], "pool_candidates": n_pool, "pool_sec": pool_sec, "pool_repos": pool_stats,
-               "defines": len(cands), "wall_sec": round(time.time() - t0, 1), "usage": usage, "tasks": {}}
-    for t in tasks:
-        rs = [r for r in results if r["task"] == t]
-        reasons: dict[str, int] = {}
-        for r in rs:
-            if not r["verify"].get("pass"):
-                k = str(r["verify"].get("reason", "?")).split(":")[0]
-                reasons[k] = reasons.get(k, 0) + 1
-        lat = sorted(r["latency"] for r in rs)
-        summary["tasks"][t] = {
-            "n": len(rs),
-            "schema_ok": sum(1 for r in rs if r["verify"].get("schema_ok")),
-            "pass": sum(1 for r in rs if r["verify"].get("pass")),
-            "exact": sum(1 for r in rs if r["verify"].get("exact")),
-            "fail_reasons": reasons,
-            "latency_p50": lat[len(lat) // 2] if lat else None,
-        }
-    for t in tasks:
-        summary["tasks"][t]["by_repo"] = {}
-        for r in results:
-            if r["task"] != t:
-                continue
-            b = summary["tasks"][t]["by_repo"].setdefault(str(r.get("repo")), {"n": 0, "pass": 0})
-            b["n"] += 1
-            b["pass"] += 1 if r["verify"].get("pass") else 0
-        if t == "fill":
-            beh: dict[str, int] = {}
-            for r in results:
-                if r["task"] == "fill" and "behavior" in r["verify"]:
-                    k = r["verify"]["behavior"]["status"]
-                    beh[k] = beh.get(k, 0) + 1
-            summary["tasks"][t]["behavior"] = beh
-    (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(summary, indent=2))
+    lock = threading.Lock()
+    done_path = state / "done.jsonl"
+    finished: dict[str, list[dict]] = {}
+    if done_path.is_file():
+        for l in done_path.read_text(encoding="utf-8").splitlines():
+            try:
+                d = json.loads(l)
+            except json.JSONDecodeError:
+                continue  # a torn last line from a kill: that define runs again
+            finished[d["key"]] = d["rows"]
+    todo = [c for c in cands if cand_key(c) not in finished]
+    print(f"synth: {len(finished)} defines already done, {len(todo)} to go", flush=True)
+    done = [len(finished)]
+
+    def one(c):
+        rs = run_one(cfg, c, tasks, args.timeout, usage, args.host_label)
+        with lock:
+            with done_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"key": cand_key(c), "rows": rs}, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            finished[cand_key(c)] = rs
+            done[0] += 1
+            if done[0] % 10 == 0 or done[0] == len(cands):
+                keep = sum(1 for r in rs if r["label"].startswith("KEEP"))
+                print(f"synth: {done[0]}/{len(cands)} defines, {round(time.time() - t0)}s this run, last keep {keep}/{len(rs)}, "
+                      f"tokens this run {usage.get('prompt_tokens', 0)}+{usage.get('completion_tokens', 0)}", flush=True)
+        return rs
+
+    with ThreadPoolExecutor(workers) as ex:
+        list(ex.map(one, todo))
+    with (state / "runs.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"wall_sec": round(time.time() - t0, 1), "defines": len(todo), "workers": workers}) + "\n")
+    wall = sum(json.loads(l)["wall_sec"] for l in (state / "runs.jsonl").read_text().splitlines() if l.strip())
+    results = [r for c in cands for r in finished.get(cand_key(c), [])]
+    if args.stop_partial and len(results) < len(cands) * len(tasks):
+        print("synth: incomplete, rerun the same command to resume", file=sys.stderr)
+        return 5
+    usage = usage_of(results)
+    ctx: dict[str, dict] = {}
+    for c in cands:
+        cid = context_id(c["source"])
+        ctx.setdefault(cid, {"context_id": cid, "repo": c.get("repo"), "origin": c.get("origin"), "source": c["source"]})
+    results, dropped = scrub_rows(results)
+    attempts = [{k: v for k, v in r.items() if k != "sample"} for r in results]
+    accepted = [r["sample"] for r in results if r["label"] in ("KEEP", "KEEP_WEAK")]
+    summary = {"model": cfg["model"], "host": args.host_label, "pool_candidates": n_pool, "pool_dedup": dedup,
+               "pool_sec": pool_sec, "pool_repos": pool_stats, "defines": len(cands), "workers": workers,
+               "wall_sec": round(wall, 1), "runs": len((state / "runs.jsonl").read_text().splitlines()), "usage": usage, "contexts": len(ctx),
+               "attempts": len(attempts), "accepted": len(accepted), "dropped_abs_path": dropped}
+    summary.update(summarize(results, tasks))
+    data_root = args.out.resolve().parent.parent if args.out.resolve().parent.name == "synth" else None
+    try:
+        summary = write_round(args.out, list(ctx.values()), attempts, accepted, summary,
+                              secrets=[cfg["_key"]], abs_re=ABS, data_root=data_root)
+    except StoreError as e:
+        print(f"synth: {e}", file=sys.stderr)
+        return 4
+    print(json.dumps({k: v for k, v in summary.items() if k != "pool_repos"}, indent=2))
     return 0
 
 

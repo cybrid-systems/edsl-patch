@@ -166,7 +166,7 @@ def load_minimax(env_file: Path | None = None) -> dict | None:
         return None
     return {
         "base": cfg["MINIMAX_BASE_URL"].rstrip("/"),
-        "model": cfg.get("MINIMAX_MODEL", "MiniMax-M3"),
+        "model": cfg.get("MINIMAX_MODEL", "MiniMax-M4"),
         "_key": kp.read_text(encoding="utf-8").strip(),
     }
 

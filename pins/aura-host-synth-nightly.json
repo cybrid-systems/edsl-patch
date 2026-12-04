@@ -1,0 +1,11 @@
+{
+  "purpose": "host for scripts/synth.py rounds from m4-r1 on (Aura nightly; pipeline collect still reads pins/aura-host.json)",
+  "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+  "asset": "aura-588e2fde8-r47290909663-a1-linux-x86_64.tar.gz",
+  "asset_url": "https://github.com/cybrid-systems/aura/releases/download/nightly/aura-588e2fde8-r47290909663-a1-linux-x86_64.tar.gz",
+  "asset_sha256": "deda72a2c5edd93d04077fbe5a1f6f30ffec43071b92e94a61559309318408b9",
+  "libexec_aura_sha256": "dc7605d167a286209ea42d578d41280d5f6458d398ef792e6bb81efc4db2f9c5",
+  "lib_std_tree_sha256": "055eb2e8f8e7b1468bf68cc6fa864061573d389b08f44ff29b59b3e6f2dd109f",
+  "env": "AURA_BIN=<unpacked>/bin/aura AURA_LIB=<unpacked>/lib AURA_PATH=<unpacked>/lib (bundled glibc, no container needed)",
+  "selftest": "accepts-plain-rebind, rejects-unbound-call, rejects-arity-mismatch: 3/3 OK"
+}
