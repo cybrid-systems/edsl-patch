@@ -47,12 +47,33 @@ Fail reasons: `schema`, `parse`, `truncated` (finish_reason `length`), `wrong-ta
 `--exclude <jsonl>` skips defines (name + whitespace-normalized body) that earlier rounds used.
 `--workers auto` sizes the pool from CPU load and free memory; on HTTP 429 / 503 every worker backs off.
 
-## Behavior gate signal
+## Behavior gate (`behavior-v2`, `scripts/behavior_gate.py`)
 
-A fill whose body differs from the original passes only if the probes give signal: at least one profile
-ran without error **and** the original printed more than one distinct value across all probes. A
-constant-output original (`behavior.why = constant-output`) is `no-signal`, so the row is `KEEP_WEAK`.
+The fill and the original are each rebound into the same closed context and called on four input chunks:
+
+| chunk | inputs |
+|---|---|
+| `typed` | the v1 profiles (ints, strings, lists, ...), so v2 sees at least what v1 saw |
+| `callsite` | up to 10 argument lists taken from real call sites of the define in its repo; an argument is kept only if it is a literal, quoted data, a pure constructor call or a top-level name |
+| `boundary` | up to 14 edge values per inferred argument kind (0, -1, huge ints, "", one-char strings, '(), nested lists, ...) |
+| `random` | 12 inputs seeded by the define name (deterministic across runs) |
+
+In `boundary` and `random` up to 3 top-level `define` variables the body reads are also changed with
+`set!`, and their values after the call are printed (`@@W<i>:<name>`) next to the result (`@@R<i>`).
+The original runs twice; lines that differ between those two runs are nondeterministic and ignored.
+A chunk that crashes is retried in groups of 3.
+
+Verdict: any differing line is `fail` (`first_diff` is recorded). Otherwise the fill passes only with
+signal: at least one non-error result line **and** at least 2 distinct outputs from the original. No
+signal is `no-signal` with `why` = `all-err`, `nothing-ran`, `constant-output`, `variadic` or
+`hole-not-found`, and the row is `KEEP_WEAK`. A body identical to the original is `pass:exact`.
+
 `--rejudge-behavior` re-runs the current gate on stored rows before a round is written.
+`python3 scripts/rejudge_behavior.py <round-dir> --repo-root <sources>` re-judges a committed round
+(v2 rounds or old `accepted.jsonl` batches) without touching it and writes a new write-once directory
+`data/synth/rejudge/<gate>/<round>/` with `verdicts.jsonl` (one row per fill: old label, new label and the full v2 `behavior` record with
+status, why, first_diff), `summary.json` (counts of same/down/up and every transition) and `manifest.json`
+(file sha256s, source round, command).
 
 ## Resume and quota
 

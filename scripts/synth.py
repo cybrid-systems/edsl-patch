@@ -45,6 +45,8 @@ from pipeline.context import RepoIndex, build_context  # noqa: E402
 from pipeline.label import load_check  # noqa: E402
 from pipeline.report import ABS  # noqa: E402
 from synth_store import StoreError, context_id, write_round  # noqa: E402
+from behavior_gate import callsite_args, repo_texts  # noqa: E402
+from behavior_gate import gate as behavior_gate_v2  # noqa: E402
 from pipeline.units import is_harness, ls_aura, top_forms  # noqa: E402
 from parse_aura import MAX_FOCUS_CHARS  # noqa: E402
 
@@ -227,6 +229,9 @@ def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: in
         c = _cand_from_context(text, f.name, f.body, f"{repo.name}@{sha[:12]}:{rel}", repo.name)
         if c is None:
             return drop("no-callee")
+        names = {x.name for x in top_forms(text) if x.name}
+        c["callsites"] = callsite_args(f.name, [text] + repo_texts(repo, f.name),
+                                       len(lambda_param_form(f.body).strip("()").split()), names)[:10]
         ok, _why = load_check(text)
         if not ok:
             return drop("context-load")
@@ -288,7 +293,9 @@ def _probe_out(src: str) -> list[str] | None:
 
 
 def behavior_gate(c: dict, filled_body: str, fill_src: str) -> dict:
-    """pass: >=1 profile ran on the original with a non-ERR result and every profile that ran
+    """v1 gate, kept for reference and tests; judge() uses scripts/behavior_gate.py (v2).
+
+    pass: >=1 profile ran on the original with a non-ERR result and every profile that ran
     printed identical lines for both; fail: any difference; no-signal: nothing comparable."""
     params = lambda_params(c["body"])
     if re.search(r"\(lambda\s+[^\s(]", c["body"]) or "." in lambda_param_form(c["body"]).split():
@@ -415,7 +422,8 @@ def judge(task: str, c: dict, patch: list[dict], src: str, timeout: int) -> dict
             v["reason"] = "wrong-target"
             v["detail"] = {"want": c["name"], "got": last.get("name")}
             return v
-        bg = {"status": "pass", "why": "exact"} if v["exact"] else behavior_gate(c, last["body"], src)
+        bg = ({"status": "pass", "why": "exact"} if v["exact"]
+              else behavior_gate_v2(c, last["body"], src, callsites=c.get("callsites")))
         v["behavior"] = bg
         if bg["status"] == "fail":
             v["reason"] = "behavior-diff"
@@ -429,7 +437,8 @@ def _test_of(task: str, v: dict) -> dict:
     if task != "fill":
         return {"status": "pass", "runs": [], "kind": "body-unchanged"}
     bg = v.get("behavior") or {}
-    return {"status": bg.get("status", "none"), "runs": bg.get("runs", []), "kind": "differential"}
+    return {"status": bg.get("status", "none"), "runs": bg.get("runs", []), "chunks": bg.get("chunks", {}),
+            "gate": bg.get("gate", "behavior-v1"), "kind": "differential"}
 
 
 def label_of(task: str, v: dict) -> str:
@@ -727,7 +736,7 @@ def rejudge_fill(c: dict, r: dict) -> None:
     if r["task"] != "fill" or not v.get("apply_ok") or v.get("exact") or not r.get("target"):
         return
     src, _ = task_prompt("fill", c, "")
-    bg = behavior_gate(c, r["target"][-1]["body"], src)
+    bg = behavior_gate_v2(c, r["target"][-1]["body"], src, callsites=c.get("callsites"))
     v["behavior"] = bg
     v["rejudged"] = True
     if bg["status"] == "fail":
