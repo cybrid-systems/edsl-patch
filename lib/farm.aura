@@ -4,7 +4,7 @@
 ; After each step, restore the plant snapshot so the next rewrite
 ; sees the same source. Teacher workers stay mutate-free (see lib/teacher.aura).
 ;
-; Host: (query :find) (query :def-use) (ast:snapshot) (mutate:rebind)
+; Host: (query :find) (query :def-use) (mutate :snapshot) (mutate:rebind)
 ;       (eval-current) (current-source :workspace) — same as scripts/apply.py.
 
 (export farm:plant! farm:step farm:run farm:star-mode!)
@@ -36,7 +36,7 @@
 
 (define (farm-restore-plant)
   (if (and (number? *plant-snap*) (>= *plant-snap* 0))
-    (try (ast:restore *plant-snap*) (catch (e) #f))
+    (try (mutate :restore *plant-snap*) (catch (e) #f))
     (if (string? *farm-src*)
       (begin (set-code *farm-src*) (try (eval-current) (catch (e) #f)))
       #f)))
@@ -45,7 +45,7 @@
   (set! *farm-src* src)
   (set-code src)
   (try (eval-current) (catch (e) #f))
-  (set! *plant-snap* (try (ast:snapshot "farm-plant") (catch (e) -1)))
+  (set! *plant-snap* (try (mutate :snapshot "farm-plant") (catch (e) -1)))
   (if (and (number? *plant-snap*) (>= *plant-snap* 0))
     #t
     #f))
@@ -68,18 +68,18 @@
          (du (try (query :def-use name) (catch (e) #f))))
     (if (farm-empty? found)
       (farm-observe "find-empty" name summary found)
-      (let ((snap (try (ast:snapshot "farm") (catch (e) -1))))
+      (let ((snap (try (mutate :snapshot "farm") (catch (e) -1))))
         (if (not (and (number? snap) (>= snap 0)))
           (farm-observe "snapshot-fail" name summary found)
           (let ((rb (try (mutate:rebind name body summary) (catch (e) #f))))
             (if (not rb)
               (begin
-                (try (ast:restore snap) (catch (e) #f))
+                (try (mutate :restore snap) (catch (e) #f))
                 (farm-observe "rebind-fail" name summary found))
               (let ((ev (try (begin (eval-current) #t) (catch (e) #f))))
                 (if (not ev)
                   (begin
-                    (try (ast:restore snap) (catch (e) #f))
+                    (try (mutate :restore snap) (catch (e) #f))
                     (farm-observe "eval-fail" name summary found))
                   (begin
                     (set! *farm-n* (+ *farm-n* 1))

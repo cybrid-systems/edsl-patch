@@ -18,8 +18,8 @@ python3 scripts/apply.py --sample examples/identity-to-abs.jsonl
 
 1. `(set-code source_0)` then `(eval-current)`
 2. Each query op: eval, record `{op, ok, empty}`
-3. `(ast:snapshot "edsl-patch")` then synthesis (`mutate:rebind` or `synthesize:fill`)
-4. `(eval-current)`; on failure `(ast:restore)`
+3. `(mutate :snapshot "edsl-patch")` then synthesis (`mutate:rebind` or `synthesize:fill`)
+4. `(eval-current)`; on failure `(mutate :restore <id>)`
 5. Print post-source via `(current-source)`
 
 ```json

@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/cybrid-systems/aura/main/install.sh
 docker run --rm -v "$PWD:/w" -w /w ghcr.io/cybrid-systems/aura:nightly main.aura
 ```
 
-The collector runs the build recorded in [`pins/aura-host.json`](pins/aura-host.json) (Aura `133d701`). That pin is not current Aura nightly. Synth batch1 and pilot1 read [`pins/aura-host-synth.json`](pins/aura-host-synth.json), whose `aura_sha` is unknown; synth rounds from `m4-r1` on run on Aura nightly `588e2fde8` ([`pins/aura-host-synth-nightly.json`](pins/aura-host-synth-nightly.json)).
+The collector runs the build recorded in [`pins/aura-host.json`](pins/aura-host.json): Aura nightly `588e2fde8` (an ancestor of Aura main), the release tarball by sha256 or `ghcr.io/cybrid-systems/aura:588e2fde8` by digest. For the tarball, `AURA_BIN` is `<unpacked>/bin/aura`; the pin checks `libexec/aura`, the launcher and `rt/`. The identity-control baseline on this host is in [`data/pipeline/host-588e2fde8-identity`](data/pipeline/host-588e2fde8-identity/report.md). Batches before it (`batch1`, `batch2`) ran on Aura `133d701`. Synth batch1 and pilot1 read [`pins/aura-host-synth.json`](pins/aura-host-synth.json), whose `aura_sha` is unknown; synth rounds from `m4-r1` on run on Aura nightly `588e2fde8` ([`pins/aura-host-synth-nightly.json`](pins/aura-host-synth-nightly.json)).
 
 ## Quick start
 

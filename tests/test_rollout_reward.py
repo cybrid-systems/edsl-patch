@@ -149,7 +149,7 @@ class Tree(unittest.TestCase):
             1,
         )
         self.assertNotIn("fiber:spawn", src)
-        self.assertIn("ast:snapshot", src)
+        self.assertIn("(mutate :snapshot ", src)
         self.assertIn("EDSL_OBS", src)
 
     def test_host_aura_without_bin_exits_2(self):
@@ -202,7 +202,7 @@ class Tree(unittest.TestCase):
             1,
         )
         self.assertIn("sandbox:tick-n", src)
-        self.assertIn("ast:snapshot", src)
+        self.assertIn("(mutate :snapshot ", src)
         self.assertNotIn("fiber:spawn", src)
 
     def test_arith_dry_world_p0_prefers_abs(self):

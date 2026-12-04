@@ -238,7 +238,7 @@ def emit_driver(source_path: Path, patch: list[dict[str, Any]]) -> str:
     synth = patch[-1] if patch else {"kind": "refuse", "op": "schema"}
     lines += [
         "",
-        '(define *snap* (try (ast:snapshot "edsl-patch") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "edsl-patch") (catch (e) -1)))',
         "",
     ]
     if synth.get("kind") == "refuse":
@@ -273,7 +273,7 @@ def emit_driver(source_path: Path, patch: list[dict[str, Any]]) -> str:
         "  (begin",
         "    (set! *ok* #f)",
         "    (if (and (number? *snap*) (>= *snap* 0))",
-        "      (try (ast:restore *snap*) (catch (e) #f))",
+        "      (try (mutate :restore *snap*) (catch (e) #f))",
         "      #f))",
         "  #f)",
         "(define *src* (try (current-source :workspace) (catch (e) \"\")))",

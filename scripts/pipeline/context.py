@@ -103,10 +103,17 @@ def free_symbols(form_text: str, params: str = "") -> set[str]:
     return {s for s in syms if not re.match(r"^[-+]?[\d.]+$", s) and not s.startswith(("#", ":", "'"))}
 
 
+# A stub keeps the name and arity only. Its value is (void), not #f: the
+# nightly host's gradual typecheck infers Bool from #f and then rejects the
+# unchanged parent body ("expected String, got Bool", "expected (? -> ?),
+# got Bool") wherever a caller uses the stub's value.
+STUB_VALUE = "(void)"
+
+
 def stub(form: Form) -> str:
     if form.kind == "define-var":
-        return f"(define {form.name} #f)"
-    return f"(define {form.name} (lambda {form.params} #f))"
+        return f"(define {form.name} {STUB_VALUE})"
+    return f"(define {form.name} (lambda {form.params} {STUB_VALUE}))"
 
 
 @dataclass

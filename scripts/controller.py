@@ -306,7 +306,7 @@ def emit_controller_hop(
     props: list[dict],
     arity: int,
 ) -> str:
-    """One depth-1 group. Fork is ast:snapshot. Rebind counts only as #t."""
+    """One depth-1 group. Fork is (mutate :snapshot). Rebind counts only as #t."""
     if arity == 2:
         pairs = " ".join(f"(list {a} {b})" for a, b in grid)
         grid_form = f"(sandbox:grid2 {name} (list {pairs}))"
@@ -321,7 +321,7 @@ def emit_controller_hop(
         '(display "EDSL_OBS ")',
         f'(display (json-encode (hash "epoch" 1 "vals" {grid_form})))',
         "(newline)",
-        '(define *snap* (try (ast:snapshot "controller") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "controller") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *ev* #f)",
         "(define *vs* #f)",
@@ -329,7 +329,7 @@ def emit_controller_hop(
     for i, prop in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if prop.get("kind") == "synthesis":

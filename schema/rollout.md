@@ -2,7 +2,7 @@
 
 Not star-mode farm. Not Strand control-policy SFT.
 
-Aura already has the pieces: `ast:snapshot` / `ast:restore` (fork),
+Aura already has the pieces: `(mutate :snapshot)` / `(mutate :restore)` (fork; `ast:snapshot` was retired upstream),
 `agent:spawn` + `agent:ask` (propose only), `mutate:rebind` (single mutator),
 `agent:decision-metrics` (engine gate). `fiber:spawn` is **not** the fork —
 `lib/teacher.aura` documents CLI closure mis-capture (Aether 12).
@@ -97,7 +97,7 @@ Gates, before the probe counts as a match:
 | synthesis leaves the probe unchanged | 0 | `identity` |
 | probe matches the plant expect | `reward_arith` | empty |
 
-SFT gold is `cut == ""` and `advantage > 0`. That is an exact grid match that beat the group. A hop with `cut` `identity` or `t_break` stays out of `export_sft.py`. The driver forks with `ast:snapshot`, and a rebind counts only when it is `#t`.
+SFT gold is `cut == ""` and `advantage > 0`. That is an exact grid match that beat the group. A hop with `cut` `identity` or `t_break` stays out of `export_sft.py`. The driver forks with `(mutate :snapshot)`, and a rebind counts only when it is `#t`.
 
 On this Aura build, a `set-code` / `eval-current` lambda drops arguments −1 and −2 (the call returns `()`). The aura probe omits those inputs and the same positions of `expect`. `rollout.py --host aura --project arith-core` uses that same probe, and a hop is SFT only when the match is exact. Dry-world still uses the full grid, so do not mix the two hosts in one training file.
 
@@ -128,7 +128,7 @@ Unknown ids exit 2. arith-core, kv-mini, list-fp, and siblings hops export as **
 `siblings` is aura-only: one depth-1 traj each for aura-build, aura-typeplay, aura-pad, aura-redis, and aura-maintainer, written to `data/raw/rollout-siblings.jsonl`. `--host dry-world` exits 2. Its driver keeps a rebind only when `mutate:rebind` returns `#t`.
 
 `--host dry-world` (default) runs the in-process Python stepper (no Aura binary) so rewards
-and tree cuts can be tested. `--host aura` plants, `ast:snapshot`s, rebinds, and steps via
+and tree cuts can be tested. `--host aura` plants, snapshots (`mutate :snapshot`), rebinds, and steps via
 `lib/sandbox.aura` (`EDSL_OBS`). Snapshot restore is plumbing, never an SFT `restore` label.
 `--host aura` without a binary exits 2. No `fiber:spawn`.
 `--proposers agent-ask` installs mutate-free workers (`lib/rollout-workers.aura`);

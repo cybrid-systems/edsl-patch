@@ -82,7 +82,7 @@ class ControllerGates(unittest.TestCase):
             1,
         )
         self.assertIn('(set! *rb* (eq? *rb* #t))', src)
-        self.assertIn('(ast:snapshot "controller")', src)
+        self.assertIn('(mutate :snapshot "controller")', src)
         self.assertNotIn("fiber:spawn", src)
 
 
