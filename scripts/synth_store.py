@@ -13,6 +13,11 @@ One synth round = one new directory `data/synth/<round>/`:
 Files are written once. A round directory that already holds any of them is refused, so a new
 round never rewrites a committed path. `expand` rebuilds the old self-contained sample format
 (input.source materialized, the fill hole re-applied) for scripts/export_sft.py.
+
+Rounds are never relabelled in place. A later behavior gate re-judges a round into
+`data/synth/rejudge/<gate>/<round>/verdicts.jsonl`; `expand` overlays the newest such gate by default:
+a fill whose new label is ROLLBACK is left out of `accepted`, other changed labels are rewritten and the
+row gets `verify.rejudge = {gate, old, new}` (`--rejudge none` gives the raw round).
 """
 
 from __future__ import annotations
@@ -143,12 +148,45 @@ def _family(d: Path, name: str) -> list[Path]:
     return [d / name] + sorted(d.glob(f"{stem}.[0-9][0-9][0-9].jsonl"))
 
 
-def expand(round_dir: Path, which: str = "accepted") -> list[dict]:
-    """Self-contained samples: input.source rebuilt from contexts.jsonl (+ the fill hole)."""
+def _gate_order(name: str) -> tuple:
+    head, _, num = name.rpartition("-v")
+    return (head, int(num)) if num.isdigit() else (name, -1)
+
+
+def rejudge_overlay(round_dir: Path, gate: str | None = "latest") -> tuple[str | None, dict[str, dict]]:
+    """(gate, {row id: verdict}) from data/synth/rejudge/<gate>/<round>/verdicts.jsonl; newest gate by default."""
+    if gate in (None, "none"):
+        return None, {}
+    root = round_dir.parent / "rejudge"
+    if gate == "latest":
+        have = [d.name for d in root.glob("*") if (d / round_dir.name / "verdicts.jsonl").is_file()] if root.is_dir() else []
+        if not have:
+            return None, {}
+        gate = max(have, key=_gate_order)
+    p = root / gate / round_dir.name / "verdicts.jsonl"
+    if not p.is_file():
+        raise StoreError(f"no rejudge {gate} for {round_dir.name}")
+    return gate, {v["id"]: v for v in _jsonl([p])}
+
+
+def expand(round_dir: Path, which: str = "accepted", rejudge: str | None = "latest") -> list[dict]:
+    """Self-contained samples: input.source rebuilt from contexts.jsonl (+ the fill hole), with the
+    newest rejudge overlay applied (see module docstring)."""
     ctx = {r["context_id"]: r["source"] for r in _jsonl(_family(round_dir, "contexts.jsonl"))}
+    gate, over = rejudge_overlay(round_dir, rejudge)
     out = []
     for r in _jsonl(_family(round_dir, f"{which}.jsonl")):
         r = json.loads(json.dumps(r))
+        v = over.get(r.get("id"))
+        if v is not None:
+            old, new = v["old"]["label"], v["new"]["label"]
+            if new == "ROLLBACK" and which == "accepted":
+                continue
+            r.setdefault("verify", {})["rejudge"] = {"gate": gate, "old": old, "new": new}
+            if "label" in r and which == "attempts":
+                r["label"] = new
+            else:
+                r["verify"]["label"] = new
         inp = r["input"]
         src = ctx[inp.pop("context_id")]
         inp["source"] = hole_input(src, inp.pop("hole", None))
@@ -164,8 +202,10 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("expand", help="print self-contained samples (jsonl) for one round")
     e.add_argument("round_dir", type=Path)
     e.add_argument("--which", choices=("accepted", "attempts"), default="accepted")
+    e.add_argument("--rejudge", default="latest",
+                   help="rejudge gate to overlay: latest (default), none, or a gate name like behavior-v3")
     a = p.parse_args(argv)
-    for r in expand(a.round_dir, a.which):
+    for r in expand(a.round_dir, a.which, a.rejudge):
         sys.stdout.write(json.dumps(r, ensure_ascii=False) + "\n")
     return 0
 

@@ -76,6 +76,10 @@ signal is `no-signal` with `why` = `all-err`, `nothing-ran`, `constant-output`, 
 status, why, first_diff), `summary.json` (counts of same/down/up and every transition) and `manifest.json`
 (file sha256s, source round, command).
 
+`synth_store.py expand` overlays the newest gate's verdicts (numeric version order) by default: a fill whose
+new label is `ROLLBACK` is dropped from `accepted`, other label changes are applied and recorded as
+`verify.rejudge = {gate, old, new}`. Committed round files are never rewritten; `--rejudge none` gives the raw round.
+
 ## Resume and quota
 
 `--state-dir` (keep it outside `data/`) holds the frozen candidate list (`cands.jsonl`), one line per
