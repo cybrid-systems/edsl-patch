@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/cybrid-systems/aura/main/install.sh
 docker run --rm -v "$PWD:/w" -w /w ghcr.io/cybrid-systems/aura:nightly main.aura
 ```
 
-The collector runs the build recorded in [`pins/aura-host.json`](pins/aura-host.json) (Aura `133d701`). That pin is not current Aura nightly. Synth batches read [`pins/aura-host-synth.json`](pins/aura-host-synth.json), whose `aura_sha` is unknown.
+The collector runs the build recorded in [`pins/aura-host.json`](pins/aura-host.json) (Aura `133d701`). That pin is not current Aura nightly. Synth batch1 and pilot1 read [`pins/aura-host-synth.json`](pins/aura-host-synth.json), whose `aura_sha` is unknown; synth rounds from `m4-r1` on run on Aura nightly `588e2fde8` ([`pins/aura-host-synth-nightly.json`](pins/aura-host-synth-nightly.json)).
 
 ## Quick start
 
@@ -71,7 +71,7 @@ One answer is one JSON array. One or more queries (`find`, `def-use`, `root`, by
 Trajectory JSONL is tracked and committed. Success and failure are both first-class: KEEP and ROLLBACK, accepted rows and failed attempts.
 
 - `data/raw/`
-- synth `accepted.jsonl` and `attempts.jsonl`
+- synth `accepted.jsonl` and `attempts.jsonl`; from `m4-r1` on one write-once directory per round with shared `contexts.jsonl` ([schema/synth.md](schema/synth.md)). The synth teacher defaults to `MiniMax-M4`.
 - pipeline collect output: `units.jsonl`, `labeled.jsonl`, `train.jsonl`, `eval.jsonl`, `negatives-train.jsonl`, `negatives-eval.jsonl`, `sft.jsonl`, including under `runs/` when that is the collect out dir
 - rollout hops
 
@@ -85,6 +85,7 @@ Weights and checkpoints stay out of git (`checkpoints/`, `*.pt`, `*.safetensors`
 - [Collection pipeline](schema/pipeline.md)
 - [Git harvest](schema/collect.md)
 - [Rollout record](schema/rollout.md)
+- [Synth rounds](schema/synth.md)
 - [Legacy control traces](schema/trace.md)
 
 ## License
