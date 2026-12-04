@@ -89,6 +89,21 @@ class Labels(unittest.TestCase):
         self.assertEqual(r["label"], "ROLLBACK")
         self.assertEqual(r["verify"]["detail"], [{"profile": "str", "status": "diff"}])
 
+    def test_expand_overlays_newest_rejudge(self):
+        with tempfile.TemporaryDirectory() as t:
+            out, _, _ = _round(Path(t))
+            self.assertEqual([r["verify"]["label"] for r in expand(out)], ["KEEP"])
+            for gate, new in (("behavior-v2", "KEEP_WEAK"), ("behavior-v10", "ROLLBACK")):
+                d = out.parent / "rejudge" / gate / out.name
+                d.mkdir(parents=True)
+                (d / "verdicts.jsonl").write_text(json.dumps({"id": "a2", "old": {"label": "KEEP"}, "new": {"label": new}}) + "\n")
+            self.assertEqual(expand(out), [])  # behavior-v10 is newest (numeric order) and says ROLLBACK
+            r = expand(out, rejudge="behavior-v2")[0]
+            self.assertEqual((r["verify"]["label"], r["verify"]["rejudge"]["gate"]), ("KEEP_WEAK", "behavior-v2"))
+            self.assertEqual(expand(out, rejudge="none")[0]["verify"]["label"], "KEEP")
+            att = expand(out, "attempts")
+            self.assertEqual(att[0]["label"], "ROLLBACK")
+
     def test_prior_keys_normalize_whitespace(self):
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / "a.jsonl"

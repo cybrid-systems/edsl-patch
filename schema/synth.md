@@ -47,9 +47,9 @@ Fail reasons: `schema`, `parse`, `truncated` (finish_reason `length`), `wrong-ta
 `--exclude <jsonl>` skips defines (name + whitespace-normalized body) that earlier rounds used.
 `--workers auto` sizes the pool from CPU load and free memory; on HTTP 429 / 503 every worker backs off.
 
-## Behavior gate (`behavior-v2`, `scripts/behavior_gate.py`)
+## Behavior gate (`behavior-v3`, `scripts/behavior_gate.py`)
 
-The fill and the original are each rebound into the same closed context and called on four input chunks:
+The fill and the original are each rebound into the same closed context and called on five input chunks:
 
 | chunk | inputs |
 |---|---|
@@ -57,6 +57,7 @@ The fill and the original are each rebound into the same closed context and call
 | `callsite` | up to 10 argument lists taken from real call sites of the define in its repo; an argument is kept only if it is a literal, quoted data, a pure constructor call or a top-level name |
 | `boundary` | up to 14 edge values per inferred argument kind (0, -1, huge ints, "", one-char strings, '(), nested lists, ...) |
 | `random` | 12 inputs seeded by the define name (deterministic across runs) |
+| `shape` | (v3) up to 24 record-shaped inputs for list-like parameters and globals: lists of records whose layout is read off how the context takes records apart (`list-ref r K`, `car`/`cadr`/`caddr`, `hash-ref r "key"`), field 0 in unsorted / ascending / descending / duplicate orders, crossed with numeric pivots (4, 7, 0) on the other numeric or untyped arguments; globals are `set!` before the call. Closes the v2 gap where a global initialised to `(list)` (e.g. `*events*`) was only ever probed with flat lists |
 
 In `boundary` and `random` up to 3 top-level `define` variables the body reads are also changed with
 `set!`, and their values after the call are printed (`@@W<i>:<name>`) next to the result (`@@R<i>`).
@@ -74,6 +75,10 @@ signal is `no-signal` with `why` = `all-err`, `nothing-ran`, `constant-output`, 
 `data/synth/rejudge/<gate>/<round>/` with `verdicts.jsonl` (one row per fill: old label, new label and the full v2 `behavior` record with
 status, why, first_diff), `summary.json` (counts of same/down/up and every transition) and `manifest.json`
 (file sha256s, source round, command).
+
+`synth_store.py expand` overlays the newest gate's verdicts (numeric version order) by default: a fill whose
+new label is `ROLLBACK` is dropped from `accepted`, other label changes are applied and recorded as
+`verify.rejudge = {gate, old, new}`. Committed round files are never rewritten; `--rejudge none` gives the raw round.
 
 ## Resume and quota
 
