@@ -437,6 +437,8 @@ def _test_of(task: str, v: dict) -> dict:
     if task != "fill":
         return {"status": "pass", "runs": [], "kind": "body-unchanged"}
     bg = v.get("behavior") or {}
+    if bg.get("why") == "exact":  # body equivalent to gold: no behavior run, so no gate to name
+        return {"status": "pass", "runs": [], "kind": "exact"}
     return {"status": bg.get("status", "none"), "runs": bg.get("runs", []), "chunks": bg.get("chunks", {}),
             "gate": bg.get("gate", "behavior-v1"), "kind": "differential"}
 
