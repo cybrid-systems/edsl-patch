@@ -77,6 +77,17 @@ class Labels(unittest.TestCase):
         self.assertEqual(label_of("deps", {"pass": False}), "ROLLBACK")
         self.assertEqual(label_of("fill", {"pass": True, "behavior": {"status": "no-signal"}}), "KEEP_WEAK")
         self.assertEqual(label_of("fill", {"pass": True, "behavior": {"status": "pass"}}), "KEEP")
+        self.assertEqual(label_of("locate", {"pass": False, "reason": "describe-failed:truncated"}), "DROP")
+        self.assertEqual(label_of("locate", {"pass": False, "reason": "describe-failed:api-error", "infra": True}), "INFRA")
+
+    def test_finalize_behavior_detail(self):
+        from synth import finalize_row
+
+        r = {"task": "fill", "target": [], "verify": {"pass": False, "reason": "behavior-diff",
+             "behavior": {"runs": [{"profile": "int", "status": "same"}, {"profile": "str", "status": "diff"}]}}}
+        finalize_row(r)
+        self.assertEqual(r["label"], "ROLLBACK")
+        self.assertEqual(r["verify"]["detail"], [{"profile": "str", "status": "diff"}])
 
     def test_prior_keys_normalize_whitespace(self):
         with tempfile.TemporaryDirectory() as t:

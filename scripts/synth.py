@@ -69,6 +69,9 @@ def _usage_add(acc: dict, data: dict) -> None:
 
 # M4 thinks long (~50 tok/s, up to 24k tokens on fill): a read timeout below ~10 min cuts real answers.
 CALL_TIMEOUT = 900
+# MiniMax Token Plan window used up (code 2056): no retry helps until the window resets.
+QUOTA_RE = re.compile(r"\(2056\)|用量上限|insufficient[_ ]?quota|usage limit", re.I)
+_quota_out = threading.Event()
 _THROTTLE = threading.Lock()
 _backoff_until = [0.0]
 
@@ -120,6 +123,9 @@ def chat(cfg: dict, messages: list[dict], usage: dict, *, max_tokens: int = 8000
         except Exception as e:  # noqa: BLE001 - network / API: retry, then give up with the reason
             info["error"] = _api_error(e, cfg.get("_key", ""))
             info["attempts"] = attempt + 1
+            if QUOTA_RE.search(info["error"]):
+                _quota_out.set()
+                break
             throttled = isinstance(e, urllib.error.HTTPError) and e.code in (429, 503) or "rate" in info["error"].lower()
             if isinstance(e, TimeoutError) or "timed out" in info["error"]:
                 info["timeouts"] = info.get("timeouts", 0) + 1
@@ -294,6 +300,7 @@ def behavior_gate(c: dict, filled_body: str, fill_src: str) -> dict:
         f"(define {c['name']} (lambda {lambda_param_form(c['body'])} #f))", f"(define {c['name']} {filled_body})", 1
     )
     runs = []
+    seen_vals: set[str] = set()
     for prof in PROFILES if nparams else ["int"]:
         a = _probe_out(probe_program(c["source"], c["name"], nparams, prof, watch))
         if a is None:
@@ -307,9 +314,15 @@ def behavior_gate(c: dict, filled_body: str, fill_src: str) -> dict:
                          "got": ((b or [""])[diff] if diff is not None and b else "")[:120]})
         else:
             runs.append({"profile": prof, "status": "same" if useful else "same-all-err"})
+            if useful:
+                seen_vals.update(l.split(" ", 1)[1] if " " in l else "" for l in a if not l.endswith(" ERR"))
     st = [r["status"] for r in runs]
     status = "fail" if "diff" in st else "pass" if "same" in st else "no-signal"
-    return {"status": status, "runs": runs, "params": nparams, "watch": watch}
+    out = {"status": status, "runs": runs, "params": nparams, "watch": watch, "distinct_outputs": len(seen_vals)}
+    if status == "pass" and len(seen_vals) <= 1:
+        # Every probe printed the same value on the original: matching it proves nothing about the body.
+        out.update(status="no-signal", why="constant-output")
+    return out
 
 
 def leaks_name(text: str, name: str) -> bool:
@@ -421,9 +434,12 @@ def _test_of(task: str, v: dict) -> dict:
 
 def label_of(task: str, v: dict) -> str:
     """KEEP: Aura gate passed with signal. KEEP_WEAK: a fill that applies but whose behavior gate saw
-    nothing comparable. ROLLBACK: the patch was judged and rejected. INFRA: no model answer (API)."""
+    nothing comparable. ROLLBACK: the patch was judged and rejected. INFRA: no model answer (API).
+    DROP: no task was posed (describe step failed)."""
     if v.get("infra"):
         return "INFRA"
+    if str(v.get("reason", "")).startswith("describe-failed"):
+        return "DROP"  # the teacher never saw a task: no proposal to learn from
     if not v.get("pass"):
         return "ROLLBACK"
     if task == "fill" and (v.get("behavior") or {}).get("status") == "no-signal":
@@ -436,13 +452,15 @@ def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dic
     the untruncated completion, the parsed patch, the Aura verdict with its detail, and API info."""
     out = []
     dinfo: dict = {}
+    # M4 can think past 8k tokens even for one sentence; a cut-off describe leaves no task at all.
     desc, dt = chat(cfg, [{"role": "user", "content": DESCRIBE.format(form=c["form"][:4000])}], usage,
-                    temperature=0.2, info=dinfo)
+                    max_tokens=16000, temperature=0.2, info=dinfo)
     desc = " ".join(desc.replace("`", "").split())
     cid = context_id(c["source"])
     desc_failed = None
     if not desc:
-        desc_failed = "api-error" if dinfo.get("error") else "empty"
+        desc_failed = ("api-error" if dinfo.get("error") else
+                       "truncated" if dinfo.get("finish_reason") == "length" else "empty")
     elif leaks_name(desc, c["name"]):
         desc_failed = "leaks-name"
     for task in tasks:
@@ -586,7 +604,7 @@ def summarize(results: list[dict], tasks: tuple[str, ...]) -> dict:
                 k = str(r["verify"].get("reason", "?")).split(":")[0]
                 reasons[k] = reasons.get(k, 0) + 1
         lat = sorted(r["latency"] for r in rs)
-        judged = [r for r in rs if r["label"] != "INFRA"]
+        judged = [r for r in rs if r["label"] not in ("INFRA", "DROP")]
         st = out["tasks"][t] = {
             "n": len(rs),
             "judged": len(judged),
@@ -633,6 +651,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--state-dir", type=Path, default=None,
                    help="resume state (frozen candidates + finished defines); default <out>.partial; never commit it")
     p.add_argument("--stop-partial", action="store_true", help="do not write the round if any define is missing")
+    p.add_argument("--rejudge-behavior", action="store_true",
+                   help="re-run the current fill behavior gate on stored rows before writing")
+    p.add_argument("--write-partial", action="store_true",
+                   help="run nothing: write the round from the defines already finished (e.g. API quota ran out)")
     args = p.parse_args(argv)
     cfg = load_minimax()
     if not cfg:
@@ -699,6 +721,41 @@ def build_pool(args, workers: int):
     return uniq[: args.n], n_pool, dedup, pool_sec, pool_stats
 
 
+def rejudge_fill(c: dict, r: dict) -> None:
+    """Re-run the current behavior gate on a stored fill that applied (not exact)."""
+    v = r["verify"]
+    if r["task"] != "fill" or not v.get("apply_ok") or v.get("exact") or not r.get("target"):
+        return
+    src, _ = task_prompt("fill", c, "")
+    bg = behavior_gate(c, r["target"][-1]["body"], src)
+    v["behavior"] = bg
+    v["rejudged"] = True
+    if bg["status"] == "fail":
+        v.update(**{"pass": False, "reason": "behavior-diff"})
+        v["detail"] = None
+    elif v.get("reason") == "behavior-diff":
+        v.pop("reason", None)
+        v.pop("detail", None)
+        v["pass"] = True
+    if "sample" in r:
+        r["sample"]["verify"]["test"] = _test_of("fill", v)
+
+
+def finalize_row(r: dict) -> dict:
+    """Idempotent: label from the verdict, and a detail for verdicts that keep it elsewhere."""
+    v = r["verify"]
+    if v.get("reason") == "behavior-diff" and v.get("detail") is None:
+        v["detail"] = [x for x in (v.get("behavior") or {}).get("runs", []) if x.get("status") == "diff"]
+    if v.get("reason") == "not-rebind" and v.get("detail") is None and r.get("target"):
+        last = r["target"][-1] if isinstance(r["target"][-1], dict) else {}
+        v["detail"] = {"last_kind": last.get("kind"), "last_op": last.get("op")}
+    r["label"] = label_of(r["task"], v)
+    if "sample" in r:
+        r["sample"]["verify"]["label"] = r["label"]
+        r["sample"]["verify"]["synth"] = v
+    return r
+
+
 def usage_of(results: list[dict]) -> dict:
     """Token totals from the rows themselves, so a resumed round still adds up."""
     u = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
@@ -731,13 +788,19 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
                 d = json.loads(l)
             except json.JSONDecodeError:
                 continue  # a torn last line from a kill: that define runs again
+            if any(r.get("label") == "INFRA" for r in d["rows"]):
+                continue  # no model answer (quota / network): that define runs again
             finished[d["key"]] = d["rows"]
-    todo = [c for c in cands if cand_key(c) not in finished]
+    todo = [] if args.write_partial else [c for c in cands if cand_key(c) not in finished]
     print(f"synth: {len(finished)} defines already done, {len(todo)} to go", flush=True)
     done = [len(finished)]
 
     def one(c):
+        if _quota_out.is_set():
+            return []
         rs = run_one(cfg, c, tasks, args.timeout, usage, args.host_label)
+        if _quota_out.is_set() and any(r["label"] == "INFRA" for r in rs):
+            return []  # not recorded: this define runs again on resume
         with lock:
             with done_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"key": cand_key(c), "rows": rs}, ensure_ascii=False) + "\n")
@@ -755,21 +818,32 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
         list(ex.map(one, todo))
     with (state / "runs.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps({"wall_sec": round(time.time() - t0, 1), "defines": len(todo), "workers": workers}) + "\n")
+    if _quota_out.is_set() and not args.write_partial:
+        print("synth: API quota used up (MiniMax 2056); state kept. Rerun the same command after the window "
+              "resets, or add --write-partial to write the finished defines now.", file=sys.stderr)
+        return 6
     wall = sum(json.loads(l)["wall_sec"] for l in (state / "runs.jsonl").read_text().splitlines() if l.strip())
-    results = [r for c in cands for r in finished.get(cand_key(c), [])]
-    if args.stop_partial and len(results) < len(cands) * len(tasks):
+    with lock:
+        written = [c for c in cands if cand_key(c) in finished and
+                   not any(r.get("label") == "INFRA" for r in finished[cand_key(c)])]
+    if args.rejudge_behavior:
+        for c in written:
+            for r in finished[cand_key(c)]:
+                rejudge_fill(c, r)
+    results = [finalize_row(r) for c in written for r in finished[cand_key(c)]]
+    if args.stop_partial and len(written) < len(cands):
         print("synth: incomplete, rerun the same command to resume", file=sys.stderr)
         return 5
     usage = usage_of(results)
     ctx: dict[str, dict] = {}
-    for c in cands:
+    for c in written:
         cid = context_id(c["source"])
         ctx.setdefault(cid, {"context_id": cid, "repo": c.get("repo"), "origin": c.get("origin"), "source": c["source"]})
     results, dropped = scrub_rows(results)
     attempts = [{k: v for k, v in r.items() if k != "sample"} for r in results]
     accepted = [r["sample"] for r in results if r["label"] in ("KEEP", "KEEP_WEAK")]
     summary = {"model": cfg["model"], "host": args.host_label, "pool_candidates": n_pool, "pool_dedup": dedup,
-               "pool_sec": pool_sec, "pool_repos": pool_stats, "defines": len(cands), "workers": workers,
+               "pool_sec": pool_sec, "pool_repos": pool_stats, "defines": len(written), "defines_planned": len(cands), "workers": workers,
                "wall_sec": round(wall, 1), "runs": len((state / "runs.jsonl").read_text().splitlines()), "usage": usage, "contexts": len(ctx),
                "attempts": len(attempts), "accepted": len(accepted), "dropped_abs_path": dropped}
     summary.update(summarize(results, tasks))

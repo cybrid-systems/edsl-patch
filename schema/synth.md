@@ -31,7 +31,7 @@ data/synth/<round>/
 
 | field | meaning |
 |---|---|
-| `label` | `KEEP` (Aura gate passed with signal), `KEEP_WEAK` (fill applied, behavior gate saw nothing comparable), `ROLLBACK` (patch judged and rejected), `INFRA` (no model answer: API error) |
+| `label` | `KEEP` (Aura gate passed with signal), `KEEP_WEAK` (fill applied, behavior gate saw nothing comparable), `ROLLBACK` (patch judged and rejected), `DROP` (describe step failed, no task was posed), `INFRA` (no model answer: API error) |
 | `input` | `context_id`, `intent`, `hole` (fill only) |
 | `completion` | the teacher's full answer (think block removed), not truncated |
 | `target` | parsed patch array, or `null` when it did not parse |
@@ -46,3 +46,17 @@ Fail reasons: `schema`, `parse`, `truncated` (finish_reason `length`), `wrong-ta
 
 `--exclude <jsonl>` skips defines (name + whitespace-normalized body) that earlier rounds used.
 `--workers auto` sizes the pool from CPU load and free memory; on HTTP 429 / 503 every worker backs off.
+
+## Behavior gate signal
+
+A fill whose body differs from the original passes only if the probes give signal: at least one profile
+ran without error **and** the original printed more than one distinct value across all probes. A
+constant-output original (`behavior.why = constant-output`) is `no-signal`, so the row is `KEEP_WEAK`.
+`--rejudge-behavior` re-runs the current gate on stored rows before a round is written.
+
+## Resume and quota
+
+`--state-dir` (keep it outside `data/`) holds the frozen candidate list (`cands.jsonl`), one line per
+finished define (`done.jsonl`, fsync'd), and `runs.jsonl`. Rerunning the same command skips finished
+defines; defines with an `INFRA` row run again. On MiniMax 2056 ("Token Plan 用量上限") the run stops
+without burning the remaining candidates (exit 6); `--write-partial` writes the finished defines as a round.
