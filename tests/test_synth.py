@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from synth import candidates, judge, leaks_name, parse_array, probe_program, task_prompt
+from synth import _test_of, candidates, judge, leaks_name, parse_array, probe_program, task_prompt
 
 SRC = (
     "(define *k* 3)\n"
@@ -47,6 +47,13 @@ class Synth(unittest.TestCase):
         prog = probe_program("(define (f a b) a)", "f", 2, "int", ["*k*"])
         self.assertIn('(display (try (f 0 1) (catch (e) "ERR")))', prog)
         self.assertIn('(display "@@0 *k*=") (display *k*)', prog)
+
+    def test_test_of_exact_fill_names_no_gate(self):
+        t = _test_of("fill", {"behavior": {"status": "pass", "why": "exact"}})
+        self.assertEqual(t["kind"], "exact")
+        self.assertNotIn("gate", t)
+        t = _test_of("fill", {"behavior": {"status": "pass", "gate": "behavior-v2"}})
+        self.assertEqual((t["kind"], t["gate"]), ("differential", "behavior-v2"))
 
     def test_parse_and_leak(self):
         self.assertEqual(parse_array('```json\n[{"a":1}]\n```'), [{"a": 1}])
