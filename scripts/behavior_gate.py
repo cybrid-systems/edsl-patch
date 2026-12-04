@@ -9,8 +9,14 @@ Inputs come from three sources, each run as its own probe program (a hang loses 
   typed     the v1 gate's profiles (every argument int / str / list / mixed), so v2 sees at least
             what v1 saw
 
-Globals the body reads (define-vars of the context) are inputs too: boundary / random chunks `set!`
-them before a call. The original is run twice; a probe line that differs between those two runs is
+  shape     record-shaped values for list-like parameters and globals: lists of records whose layout
+            is read off how the context takes records apart (`list-ref r K`, `car`/`cadr`/`caddr`,
+            `hash-ref r "key"`), each paired with a few numeric pivots for the other arguments. This
+            covers globals initialised to an empty list (`(define *events* (list))`) that flat
+            boundary / random lists cannot exercise.
+
+Globals the body reads (define-vars of the context) are inputs too: boundary / random / shape chunks
+`set!` them before a call. The original is run twice; a probe line that differs between those two runs is
 nondeterministic and not compared.
 
 Verdict: `fail` if any compared line differs. `pass` needs at least one compared, non-ERR result
@@ -29,11 +35,14 @@ from edsl_patch import PatchError
 from parse_aura import code_symbols, lambda_param_form
 from pipeline.units import top_forms
 
-GATE_VERSION = "behavior-v2"
+GATE_VERSION = "behavior-v3"
 MAX_CALLSITE = 10
 MAX_BOUNDARY = 14
 MAX_RANDOM = 12
 MAX_GLOBALS = 3
+MAX_SHAPE = 24
+MAX_REC_WIDTH = 6
+MAX_REC_KEYS = 6
 PROBE_TIMEOUT = 20
 LINE_KEEP = 300
 
@@ -221,6 +230,86 @@ def _infer_kinds(nparams: int, sites: list[list[str]], body: str, params: list[s
     return kinds
 
 
+_LISTREF = re.compile(r"\((?:list-ref|vector-ref)\s+[^\s()]+\s+(\d+)\s*\)")
+_CXR = {"car": 0, "cadr": 1, "caddr": 2, "cadddr": 3, "first": 0, "second": 1, "third": 2}
+_CXR_RE = re.compile(r"\((car|cadr|caddr|cadddr|first|second|third)\s")
+_HKEY = re.compile(r'\(hash-ref\s+[^\s()]+\s+"([^"\\]{1,40})"')
+# Field values per record; field 0 carries the ordering pattern, other fields vary so a body that
+# reads the wrong field is visible. Pivots sit between and outside the field-0 values.
+_ORDERS = [[5, 1, 9], [1, 3, 6, 8], [8, 6, 3, 1], [4], [2, 2, 7]]
+PIVOTS = ["4", "7", "0"]
+
+
+def record_shape(text: str) -> dict:
+    """How the code takes records apart: list width (max positional index + 1) and hash keys."""
+    idx = [int(m.group(1)) for m in _LISTREF.finditer(text)]
+    idx += [_CXR[m.group(1)] for m in _CXR_RE.finditer(text)]
+    keys = list(dict.fromkeys(_HKEY.findall(text)))[:MAX_REC_KEYS]
+    width = max(2, min(max(idx) + 1, MAX_REC_WIDTH)) if idx else 0  # >= 2 so a wrong-field read shows
+    return {"width": width, "keys": keys}
+
+
+def _field(order_v: int, j: int, row: int, as_str: bool) -> str:
+    if j == 0:
+        return str(order_v)
+    if as_str:
+        return '"' + "abcdefgh"[(row + j) % 8] + str(j) + '"'
+    return str((order_v * 3 + j * 5 + row) % 11)
+
+
+def record_values(shape: dict) -> list[str]:
+    """Deterministic record lists (and single records) for one shape. Empty when no record use is seen."""
+    out: list[str] = []
+    w, keys = shape["width"], shape["keys"]
+    for oi, order in enumerate(_ORDERS):
+        as_str = oi == len(_ORDERS) - 1
+        if w:
+            recs = ["(list " + " ".join(_field(v, j, r, as_str) for j in range(w)) + ")" for r, v in enumerate(order)]
+            out.append("(list " + " ".join(recs) + ")")
+        if keys:
+            recs = ["(hash " + " ".join(f'"{k}" {_field(v, j, r, as_str)}' for j, k in enumerate(keys)) + ")"
+                    for r, v in enumerate(order)]
+            out.append("(list " + " ".join(recs) + ")")
+    if w:
+        out.append("(list " + " ".join(_field(6, j, 0, False) for j in range(w)) + ")")
+    if keys:
+        out.append("(hash " + " ".join(f'"{k}" {_field(6, j, 0, False)}' for j, k in enumerate(keys)) + ")")
+    return out
+
+
+def _shape_calls(base: list[str], kinds: list, globals_: list[str], gkinds: list, values: list[str]) -> list:
+    """Each list-like target (param or global) gets every record value, crossed with numeric pivots on the
+    int / untyped params. Deterministic order, capped at MAX_SHAPE."""
+    if not values:
+        return []
+    num = [i for i, k in enumerate(kinds) if k in ("int", "float", None)]
+    targets = [("p", i) for i, k in enumerate(kinds) if k in ("list", None)]
+    targets += [("g", g) for g, k in zip(globals_, gkinds) if k in ("list", None)]
+    per_target = []
+    for t in targets:
+        calls = []
+        per_target.append(calls)
+        for v in values:
+            for piv in (PIVOTS if [i for i in num if t != ("p", i)] else PIVOTS[:1]):
+                args = list(base)
+                for i in num:
+                    if t != ("p", i):
+                        args[i] = piv
+                sets = {}
+                if t[0] == "p":
+                    args[t[1]] = v
+                else:
+                    sets[t[1]] = v
+                calls.append((args, sets))
+    # round-robin so every target gets inputs before the cap; globals first (the gap this chunk closes)
+    per_target = per_target[len(targets) - len([t for t in targets if t[0] == "g"]):] + \
+        per_target[:len(targets) - len([t for t in targets if t[0] == "g"])]
+    out = []
+    for k in range(max((len(x) for x in per_target), default=0)):
+        out += [x[k] for x in per_target if k < len(x)]
+    return out[:MAX_SHAPE]
+
+
 def plan_inputs(c: dict, callsites: list[list[str]] | None = None) -> dict:
     """The three probe chunks for one define. Deterministic for a given define."""
     body = c["body"]
@@ -264,6 +353,9 @@ def plan_inputs(c: dict, callsites: list[list[str]] | None = None) -> dict:
         args = [_rand_value(k, rng) for k in kinds]
         sets = {g: _rand_value(gkinds[gi], rng) for gi, g in enumerate(globals_) if rng.random() < 0.5}
         rand.append((args, sets))
+    ctx_text = body + "\n" + "\n".join(f.text for f in forms if f.name != c["name"])
+    shape = record_shape(ctx_text)
+    shape_calls = _shape_calls(base, kinds, globals_, gkinds, record_values(shape))
     typed = []
     if nparams:
         for prof, vals in V1_PROFILES.items():
@@ -284,6 +376,8 @@ def plan_inputs(c: dict, callsites: list[list[str]] | None = None) -> dict:
         "callsite": [(s, {}) for s in sites],
         "boundary": b2[:MAX_BOUNDARY],
         "random": rand,
+        "shape": shape_calls,
+        "record_shape": shape,
     }
 
 
@@ -363,7 +457,7 @@ def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]]
     distinct: set[str] = set()
     compared = useful = nondet = 0
     first_diff = None
-    for kind in ("typed", "callsite", "boundary", "random"):
+    for kind in ("typed", "callsite", "boundary", "random", "shape"):
         calls = plan[kind]
         if not calls:
             chunks[kind] = {"calls": 0}
@@ -397,7 +491,7 @@ def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]]
         nondet += st["nondet"]
         chunks[kind] = st
     rec = {"gate": GATE_VERSION, "params": plan["params"], "globals": watch, "kinds": plan["kinds"],
-           "callsites": len(plan["callsite"]), "chunks": chunks, "compared": compared, "useful": useful,
+           "callsites": len(plan["callsite"]), "record_shape": plan["record_shape"], "chunks": chunks, "compared": compared, "useful": useful,
            "nondet": nondet, "distinct_outputs": len(distinct)}
     if first_diff:
         rec.update(status="fail", first_diff=first_diff)
