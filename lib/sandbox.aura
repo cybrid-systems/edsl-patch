@@ -1,6 +1,6 @@
 ; lib/sandbox.aura — Aura host loop for scripts/rollout.py --host aura
 ; Snapshot restore is sandbox plumbing, never an SFT restore label.
-; Fork is ast:snapshot, not a CLI fiber. Mutate only via mutate:rebind on a hot name.
+; Fork is (mutate :snapshot), not a CLI fiber. Mutate only via mutate:rebind on a hot name.
 
 (export sandbox:step-n sandbox:obs sandbox:tick-n sandbox:sess-obs
         sandbox:grid1 sandbox:grid2

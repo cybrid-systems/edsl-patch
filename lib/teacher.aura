@@ -1,16 +1,16 @@
-; lib/teacher.aura — lesson fanout via std/orchestrator agents.
+; lib/teacher.aura — lesson fanout via std/orch agents (std/orchestrator was retired in Aura #5132).
 ;
 ; Workers propose only (rewrite lesson hashes). They never set-code,
 ; mutate:rebind, or eval-current. Apply stays in scripts/apply.py.
 ; In-process mutate farm is lib/farm.aura (star-mode), not this module.
 ;
 ; fiber:spawn / orch:parallel mis-capture closures on the CLI host
-; (Aether 12). Fanout is agent:ask + mutate:safe-yield.
+; (Aether 12). Fanout is orch:ask + mutate:safe-yield.
 
 (export teacher:install! teacher:run teacher:fanout
         teacher:fanout-mode teacher:namer teacher:binder teacher:helper)
 
-(require "std/orchestrator" all:)
+(require "std/orch" all:)
 (require "std/mutate" all:)
 (require "std/string" all:)
 
@@ -86,21 +86,21 @@
                         (teacher-ref les "sugar")))))
 
 (define (teacher:install!)
-  (agent:spawn "namer" teacher:namer)
-  (agent:spawn "binder" teacher:binder)
-  (agent:spawn "helper" teacher:helper)
-  (agent:list))
+  (orch:spawn "namer" teacher:namer)
+  (orch:spawn "binder" teacher:binder)
+  (orch:spawn "helper" teacher:helper)
+  (orch:list))
 
 (define (teacher-yield)
   (try (mutate:safe-yield) (catch (e) #f)))
 
 (define (teacher:fanout les)
   (teacher-yield)
-  (define a (try (agent:ask "namer" les) (catch (e) (quote ()))))
+  (define a (try (orch:ask "namer" les) (catch (e) (quote ()))))
   (teacher-yield)
-  (define b (try (agent:ask "binder" les) (catch (e) (quote ()))))
+  (define b (try (orch:ask "binder" les) (catch (e) (quote ()))))
   (teacher-yield)
-  (define c (try (agent:ask "helper" les) (catch (e) (quote ()))))
+  (define c (try (orch:ask "helper" les) (catch (e) (quote ()))))
   (teacher-yield)
   (set! *teacher-mode* "agent-ask-yield")
   (define (as-lessons v)

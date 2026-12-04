@@ -161,7 +161,7 @@ class ContextTest(unittest.TestCase):
         body = "(lambda (x) (h:deep x))"
         ctx = ctxm.build_context(idx, "src/main.aura", "m:step", "(define (m:step x) (+ x 1))", "(lambda (x) (+ x 1))", body)
         self.assertIn("(define (h:deep y) (h:clamp y))", ctx.text)
-        self.assertIn("(define h:clamp (lambda (x) #f))", ctx.text)
+        self.assertIn("(define h:clamp (lambda (x) (void)))", ctx.text)
         tiny = ctxm.build_context(idx, "src/main.aura", "m:step", "(define (m:step x) (+ x 1))", "(lambda (x) (+ x 1))", body, budget=20)
         self.assertIsNone(tiny.text)
         self.assertEqual(tiny.reason, "context-too-long")

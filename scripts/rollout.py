@@ -238,7 +238,7 @@ def emit_aura_twin_hop(
         '(display "EDSL_OBS ")',
         f"(display (json-encode (sandbox:obs *w* {int(epoch)})))",
         "(newline)",
-        '(define *snap* (try (ast:snapshot "rollout") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "rollout") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *wf* #f)",
         '(define *metrics* (try (agent:decision-metrics) (catch (e) #f)))',
@@ -246,7 +246,7 @@ def emit_aura_twin_hop(
     for i, p in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if p.get("kind") == "synthesis":
@@ -290,14 +290,14 @@ def emit_aura_session_hop(
         '(display "EDSL_OBS ")',
         f"(display (json-encode (sandbox:sess-obs *sess* {int(epoch)})))",
         "(newline)",
-        '(define *snap* (try (ast:snapshot "rollout") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "rollout") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *sf* #f)",
     ]
     for i, p in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if p.get("kind") == "synthesis":
@@ -344,14 +344,14 @@ def emit_aura_arith_hop(
         '(display "EDSL_OBS ")',
         f"(display (json-encode (hash \"epoch\" {int(epoch)} \"vals\" {grid_form})))",
         "(newline)",
-        '(define *snap* (try (ast:snapshot "rollout") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "rollout") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *vs* #f)",
     ]
     for i, p in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if p.get("kind") == "synthesis":
@@ -397,14 +397,14 @@ def emit_aura_kv_hop(
         '(display "EDSL_OBS ")',
         f"(display (json-encode (hash \"epoch\" {int(epoch)} \"vals\" {form})))",
         "(newline)",
-        '(define *snap* (try (ast:snapshot "rollout") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "rollout") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *vs* #f)",
     ]
     for i, p in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if p.get("kind") == "synthesis":
@@ -450,14 +450,14 @@ def emit_aura_fp_hop(
         '(display "EDSL_OBS ")',
         f"(display (json-encode (hash \"epoch\" {int(epoch)} \"vals\" {form})))",
         "(newline)",
-        '(define *snap* (try (ast:snapshot "rollout") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "rollout") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *vs* #f)",
     ]
     for i, p in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if p.get("kind") == "synthesis":
@@ -1511,8 +1511,9 @@ def rollout_fp_aura(cfg: dict, depth: int, forks: int, plant_id: str) -> tuple[l
 
 
 # Closed excerpts. The hot name is a weak stub so the real body can take advantage.
-# typeplay-num uses 2-arg hash-ref: this host rejects the 3-arg call in the repo,
-# and a missing key is (), which is not a number, so the default arm still matches.
+# typeplay-num uses 3-arg hash-ref, as the repo does: on the pinned nightly a
+# 2-arg hash-ref on a missing key raises (the 133d701 host returned () there
+# and rejected the 3-arg call).
 SIBLING_PLANTS: list[dict] = [
     {
         "repo": "aura-build",
@@ -1544,7 +1545,7 @@ SIBLING_PLANTS: list[dict] = [
             {
                 "kind": "synthesis",
                 "summary": "typeplay-num-real",
-                "body": "(lambda (h key default) (let ((v (hash-ref h key))) (if (number? v) v default)))",
+                "body": "(lambda (h key default) (let ((v (hash-ref h key default))) (if (number? v) v default)))",
             },
             {"kind": "synthesis", "summary": "typeplay-num-zero", "body": "(lambda (h key default) 0)"},
             {"kind": "refuse", "summary": "hold-stub", "why": "hold the planted stub"},
@@ -1675,14 +1676,14 @@ def emit_aura_match_hop(source: str, probe: str, props: list[dict], epoch: int) 
         '(display "EDSL_OBS ")',
         f'(display (json-encode (hash "epoch" {int(epoch)} "vals" (try {probe} (catch (e) #f)))))',
         "(newline)",
-        '(define *snap* (try (ast:snapshot "rollout") (catch (e) -1)))',
+        '(define *snap* (try (mutate :snapshot "rollout") (catch (e) -1)))',
         "(define *rb* #f)",
         "(define *pv* #f)",
     ]
     for i, p in enumerate(props):
         lines += [
             f"(define *fi* {i})",
-            "(if (and (number? *snap*) (>= *snap* 0)) (try (ast:restore *snap*) (catch (e) #f)) #f)",
+            "(if (and (number? *snap*) (>= *snap* 0)) (try (mutate :restore *snap*) (catch (e) #f)) #f)",
             "(try (eval-current) (catch (e) #f))",
         ]
         if p.get("kind") == "synthesis":

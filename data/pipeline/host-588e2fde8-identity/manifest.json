@@ -1,0 +1,87 @@
+{
+  "pipeline_version": "2.0.0",
+  "edsl_patch_head": "53f53d39d8a15c86d4acd4b09a0b768301bbdfc2",
+  "edsl_patch_dirty": true,
+  "pipeline_code_sha256": "d775c2627c32a72d522e9eefb40deda2bf1e749ccc853b0f801e9d020f316728",
+  "command": "python3 -m scripts.pipeline collect --aura-bin /workspace/edsl-m4-host/aura-nightly-linux-x86_64/bin/aura --repo /workspace/edsl-m4-work/baseline-src/aura-pad --repo /workspace/edsl-m4-work/baseline-src/aura-redis --out /workspace/edsl-m4-work/baseline-588e --intent template --workers 6",
+  "host": {
+    "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+    "src_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+    "bin": "/workspace/edsl-m4-host/aura-nightly-linux-x86_64/bin/aura",
+    "bin_sha256": "dc7605d167a286209ea42d578d41280d5f6458d398ef792e6bb81efc4db2f9c5",
+    "launcher_sha256": "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302",
+    "rt_tree_sha256": "76609c3d72c259e4f4e1e430eef219c79a87689be82b857b46bc3c6784eae49b",
+    "lib": "/workspace/edsl-m4-host/aura-nightly-linux-x86_64/lib",
+    "selftest": {
+      "ok": true,
+      "cases": {
+        "accepts-plain-rebind": {
+          "want": true,
+          "got": true
+        },
+        "rejects-unbound-call": {
+          "want": false,
+          "got": false
+        },
+        "rejects-arity-mismatch": {
+          "want": false,
+          "got": false
+        }
+      }
+    }
+  },
+  "repos": {
+    "aura-pad": {
+      "path": "/workspace/edsl-m4-work/baseline-src/aura-pad",
+      "head": "3cf0f86e7d58d7b61e2c6dd51e1fe23e887c5495",
+      "remote": "https://github.com/cybrid-systems/aura-pad.git"
+    },
+    "aura-redis": {
+      "path": "/workspace/edsl-m4-work/baseline-src/aura-redis",
+      "head": "e8840d7cbdb5a55e4f3a7d5d81a792d7f58edb5a",
+      "remote": "https://github.com/cybrid-systems/aura-redis.git"
+    }
+  },
+  "options": {
+    "intent": "template",
+    "minimax_env": null,
+    "tests": true,
+    "child_helpers": true,
+    "max_commits": null,
+    "max_units": null,
+    "workers": 6,
+    "eval_share": 0.15,
+    "budget": 12000,
+    "keep_trees": false
+  },
+  "started": "2026-12-04T18:11:59+0800",
+  "intent_mode": "template",
+  "intent_llm_rejected": {},
+  "finished": "2026-12-04T18:13:00+0800",
+  "files": {
+    "eval.jsonl": {
+      "rows": 13,
+      "sha256": "82fc729c96d5a42c66e58ba4b84d7657c8e29c28c6042e6e1a6f9a67bf0d8c69"
+    },
+    "labeled.jsonl": {
+      "rows": 224,
+      "sha256": "0674ed7ddf1648d411f91bc8a5c316d0696f3df8f44e40a5295302ea24374297"
+    },
+    "negatives-eval.jsonl": {
+      "rows": 2,
+      "sha256": "c2915a8079ed07e9f1423d4fd28b11565f8fda3d8feb135115d882cb11722350"
+    },
+    "negatives-train.jsonl": {
+      "rows": 38,
+      "sha256": "c4c70e0ad768f74116da21f9a95f435286d121774e92c8a03357e851c44937f5"
+    },
+    "train.jsonl": {
+      "rows": 122,
+      "sha256": "403849119363b46fa76046bd219f650da4e95b8be8be291c53d1258767f2c65f"
+    },
+    "units.jsonl": {
+      "rows": 373,
+      "sha256": "cb30a9c3be6243efb9a571b6f70182658d70a552d62e2d4f81d72a40dd533f7a"
+    }
+  }
+}

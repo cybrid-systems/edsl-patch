@@ -1,0 +1,522 @@
+{
+  "run_id": "baseline-588e",
+  "closure_fail_kinds": {
+    "host": 59,
+    "context": 16,
+    "budget": 23
+  },
+  "host_unbound_symbols_top": {
+    "ast:restore": 14,
+    "ast:snapshot": 11,
+    "workspace:delete": 9,
+    "hot-strategy:swap!": 7,
+    "query:code": 7,
+    "hot-strategy:heal!": 6,
+    "query:defines": 5,
+    "query:calls": 4,
+    "workspace:conflicts-with": 4,
+    "query:node-types": 4,
+    "mutate:set-agent-fingerprint": 3,
+    "query:mutations-since": 3,
+    "query:node-provenance": 3,
+    "mutate:rename-symbol": 3,
+    "mutate:boundary-safe?": 3
+  },
+  "manifest": {
+    "pipeline_version": "2.0.0",
+    "edsl_patch_head": "53f53d39d8a15c86d4acd4b09a0b768301bbdfc2",
+    "edsl_patch_dirty": true,
+    "pipeline_code_sha256": "d775c2627c32a72d522e9eefb40deda2bf1e749ccc853b0f801e9d020f316728",
+    "command": "python3 -m scripts.pipeline collect --aura-bin /workspace/edsl-m4-host/aura-nightly-linux-x86_64/bin/aura --repo /workspace/edsl-m4-work/baseline-src/aura-pad --repo /workspace/edsl-m4-work/baseline-src/aura-redis --out /workspace/edsl-m4-work/baseline-588e --intent template --workers 6",
+    "host": {
+      "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+      "src_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+      "bin": "/workspace/edsl-m4-host/aura-nightly-linux-x86_64/bin/aura",
+      "bin_sha256": "dc7605d167a286209ea42d578d41280d5f6458d398ef792e6bb81efc4db2f9c5",
+      "launcher_sha256": "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302",
+      "rt_tree_sha256": "76609c3d72c259e4f4e1e430eef219c79a87689be82b857b46bc3c6784eae49b",
+      "lib": "/workspace/edsl-m4-host/aura-nightly-linux-x86_64/lib",
+      "selftest": {
+        "ok": true,
+        "cases": {
+          "accepts-plain-rebind": {
+            "want": true,
+            "got": true
+          },
+          "rejects-unbound-call": {
+            "want": false,
+            "got": false
+          },
+          "rejects-arity-mismatch": {
+            "want": false,
+            "got": false
+          }
+        }
+      }
+    },
+    "repos": {
+      "aura-pad": {
+        "path": "/workspace/edsl-m4-work/baseline-src/aura-pad",
+        "head": "3cf0f86e7d58d7b61e2c6dd51e1fe23e887c5495",
+        "remote": "https://github.com/cybrid-systems/aura-pad.git"
+      },
+      "aura-redis": {
+        "path": "/workspace/edsl-m4-work/baseline-src/aura-redis",
+        "head": "e8840d7cbdb5a55e4f3a7d5d81a792d7f58edb5a",
+        "remote": "https://github.com/cybrid-systems/aura-redis.git"
+      }
+    },
+    "options": {
+      "intent": "template",
+      "minimax_env": null,
+      "tests": true,
+      "child_helpers": true,
+      "max_commits": null,
+      "max_units": null,
+      "workers": 6,
+      "eval_share": 0.15,
+      "budget": 12000,
+      "keep_trees": false
+    },
+    "started": "2026-12-04T18:11:59+0800",
+    "intent_mode": "template",
+    "intent_llm_rejected": {},
+    "finished": "2026-12-04T18:13:00+0800",
+    "files": {
+      "eval.jsonl": {
+        "rows": 13,
+        "sha256": "82fc729c96d5a42c66e58ba4b84d7657c8e29c28c6042e6e1a6f9a67bf0d8c69"
+      },
+      "labeled.jsonl": {
+        "rows": 224,
+        "sha256": "0674ed7ddf1648d411f91bc8a5c316d0696f3df8f44e40a5295302ea24374297"
+      },
+      "negatives-eval.jsonl": {
+        "rows": 2,
+        "sha256": "c2915a8079ed07e9f1423d4fd28b11565f8fda3d8feb135115d882cb11722350"
+      },
+      "negatives-train.jsonl": {
+        "rows": 38,
+        "sha256": "c4c70e0ad768f74116da21f9a95f435286d121774e92c8a03357e851c44937f5"
+      },
+      "train.jsonl": {
+        "rows": 122,
+        "sha256": "403849119363b46fa76046bd219f650da4e95b8be8be291c53d1258767f2c65f"
+      },
+      "units.jsonl": {
+        "rows": 373,
+        "sha256": "cb30a9c3be6243efb9a571b6f70182658d70a552d62e2d4f81d72a40dd533f7a"
+      }
+    }
+  },
+  "host": {
+    "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+    "src_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+    "bin": "/workspace/edsl-m4-host/aura-nightly-linux-x86_64/bin/aura",
+    "bin_sha256": "dc7605d167a286209ea42d578d41280d5f6458d398ef792e6bb81efc4db2f9c5",
+    "launcher_sha256": "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302",
+    "rt_tree_sha256": "76609c3d72c259e4f4e1e430eef219c79a87689be82b857b46bc3c6784eae49b",
+    "lib": "/workspace/edsl-m4-host/aura-nightly-linux-x86_64/lib",
+    "selftest": {
+      "ok": true,
+      "cases": {
+        "accepts-plain-rebind": {
+          "want": true,
+          "got": true
+        },
+        "rejects-unbound-call": {
+          "want": false,
+          "got": false
+        },
+        "rejects-arity-mismatch": {
+          "want": false,
+          "got": false
+        }
+      }
+    }
+  },
+  "funnel": {
+    "aura-pad": {
+      "commits_scanned": 160,
+      "commits_with_units": 81,
+      "units": 336,
+      "units_with_child_helpers": 240,
+      "closure_fail": 89,
+      "closure_ok": 197,
+      "identity_ok": 197,
+      "apply_ok": 189,
+      "ROLLBACK": 42,
+      "KEEP": 155,
+      "train": 102,
+      "eval": 11,
+      "train_neg": 38,
+      "eval_neg": 2,
+      "after_dedup": 113
+    },
+    "aura-redis": {
+      "commits_scanned": 37,
+      "commits_with_units": 8,
+      "units": 37,
+      "units_with_child_helpers": 22,
+      "closure_ok": 27,
+      "identity_ok": 27,
+      "apply_ok": 27,
+      "KEEP": 27,
+      "closure_fail": 9,
+      "train": 20,
+      "eval": 2,
+      "after_dedup": 22
+    }
+  },
+  "drops": {
+    "aura-pad:files-harness": 39,
+    "aura-pad:skip:comment-or-whitespace": 1,
+    "aura-pad:skip:non-lambda": 19,
+    "aura-redis:files-harness": 0,
+    "aura-redis:skip:non-lambda": 21,
+    "aura-pad:skip:schema": 8,
+    "aura-pad:closure-fail:identity-host-unbound": 40,
+    "aura-pad:closure-fail:identity-other": 12,
+    "aura-pad:closure-fail:context-too-long": 22,
+    "aura-pad:closure-fail:identity-host-type": 15,
+    "aura-pad:skip:illegal-token": 27,
+    "aura-pad:skip:abs-path-in-context": 15,
+    "aura-redis:closure-fail:identity-host-unbound": 4,
+    "aura-redis:closure-fail:context-too-long": 1,
+    "aura-redis:closure-fail:identity-other": 4,
+    "aura-redis:skip:illegal-token": 1,
+    "dedup:near-dup": 11,
+    "dedup:cap-commit": 34,
+    "dedup:cap-name": 2,
+    "dedup-neg:near-dup": 2
+  },
+  "rates": {
+    "closure_failure": 0.304,
+    "closure_failure_context": 0.05,
+    "closure_failure_host_typecheck": 0.183,
+    "closure_failure_budget": 0.071,
+    "apply_ok_given_closed": 0.964,
+    "keep_share_of_labeled": 0.812,
+    "keep_tested_share": 0.231,
+    "units_to_train": 0.327,
+    "intent_llm_share": 0.0
+  },
+  "labels": {
+    "KEEP": 182,
+    "ROLLBACK": 42
+  },
+  "rollback_reasons": {
+    "test-regressed": 34,
+    "rejected-arity-coupled": 5,
+    "rejected-arity": 3
+  },
+  "keep_test_status": {
+    "none": 139,
+    "pass": 42,
+    "no-signal": 1
+  },
+  "train_labels": {
+    "KEEP": 122
+  },
+  "split_cross_groups": 0,
+  "train": {
+    "n": 122,
+    "exact_dup_rows": 0,
+    "conflict_rows": 0,
+    "near_dup_rows": 0,
+    "intent_shared_rows": 0,
+    "intent_auto_line_rows": 0,
+    "intent_model_name_rows": 0,
+    "intent_personal_rows": 0,
+    "intent_violation_rows": 0,
+    "intent_mentions_name_rows": 122,
+    "intent_source": {
+      "template": 122
+    },
+    "secret_rows": 0,
+    "abs_path_rows": 0,
+    "schema_invalid_rows": 0,
+    "source_too_long_rows": 0,
+    "expected_eq_input_rows": 0,
+    "prompt_chars": {
+      "n": 122,
+      "min": 175,
+      "p50": 2137,
+      "p90": 6144,
+      "max": 9955,
+      "mean": 2691.0
+    },
+    "prompt_tokens_est": {
+      "n": 122,
+      "min": 58,
+      "p50": 712,
+      "p90": 2048,
+      "max": 3318,
+      "mean": 896.6
+    },
+    "target_tokens_est": {
+      "n": 122,
+      "min": 91,
+      "p50": 242,
+      "p90": 718,
+      "max": 4190,
+      "mean": 392.5
+    },
+    "per_repo": {
+      "aura-redis": 20,
+      "aura-pad": 102
+    },
+    "commit_groups": 45,
+    "max_rows_per_commit": 8,
+    "multi_unit_commit_rows": 99,
+    "test": {
+      "none": 84,
+      "pass": 37,
+      "no-signal": 1
+    }
+  },
+  "eval": {
+    "n": 13,
+    "exact_dup_rows": 0,
+    "conflict_rows": 0,
+    "near_dup_rows": 0,
+    "intent_shared_rows": 0,
+    "intent_auto_line_rows": 0,
+    "intent_model_name_rows": 0,
+    "intent_personal_rows": 0,
+    "intent_violation_rows": 0,
+    "intent_mentions_name_rows": 13,
+    "intent_source": {
+      "template": 13
+    },
+    "secret_rows": 0,
+    "abs_path_rows": 0,
+    "schema_invalid_rows": 0,
+    "source_too_long_rows": 0,
+    "expected_eq_input_rows": 0,
+    "prompt_chars": {
+      "n": 13,
+      "min": 597,
+      "p50": 2056,
+      "p90": 3638,
+      "max": 5369,
+      "mean": 2109.7
+    },
+    "prompt_tokens_est": {
+      "n": 13,
+      "min": 199,
+      "p50": 685,
+      "p90": 1212,
+      "max": 1789,
+      "mean": 702.8
+    },
+    "target_tokens_est": {
+      "n": 13,
+      "min": 100,
+      "p50": 266,
+      "p90": 560,
+      "max": 568,
+      "mean": 294.9
+    },
+    "per_repo": {
+      "aura-redis": 2,
+      "aura-pad": 11
+    },
+    "commit_groups": 10,
+    "max_rows_per_commit": 2,
+    "multi_unit_commit_rows": 6,
+    "test": {
+      "none": 11,
+      "pass": 2
+    }
+  },
+  "all": {
+    "n": 224,
+    "exact_dup_rows": 0,
+    "conflict_rows": 0,
+    "near_dup_rows": 17,
+    "intent_shared_rows": 4,
+    "intent_auto_line_rows": 0,
+    "intent_model_name_rows": 0,
+    "intent_personal_rows": 0,
+    "intent_violation_rows": 0,
+    "intent_mentions_name_rows": 224,
+    "intent_source": {
+      "template": 224
+    },
+    "secret_rows": 0,
+    "abs_path_rows": 0,
+    "schema_invalid_rows": 0,
+    "source_too_long_rows": 0,
+    "expected_eq_input_rows": 0,
+    "prompt_chars": {
+      "n": 224,
+      "min": 175,
+      "p50": 2212,
+      "p90": 5836,
+      "max": 10142,
+      "mean": 2779.3
+    },
+    "prompt_tokens_est": {
+      "n": 224,
+      "min": 58,
+      "p50": 737,
+      "p90": 1945,
+      "max": 3380,
+      "mean": 926.1
+    },
+    "target_tokens_est": {
+      "n": 224,
+      "min": 88,
+      "p50": 247,
+      "p90": 813,
+      "max": 4322,
+      "mean": 417.6
+    },
+    "per_repo": {
+      "aura-redis": 27,
+      "aura-pad": 197
+    },
+    "commit_groups": 64,
+    "max_rows_per_commit": 31,
+    "multi_unit_commit_rows": 197,
+    "test": {
+      "none": 147,
+      "pass": 42,
+      "regressed": 34,
+      "no-signal": 1
+    }
+  },
+  "timing_sec": 60.7,
+  "gates": [
+    {
+      "gate": "train-nonempty",
+      "level": "block",
+      "ok": true,
+      "value": 122
+    },
+    {
+      "gate": "train-size>=200",
+      "level": "warn",
+      "ok": false,
+      "value": 122
+    },
+    {
+      "gate": "host-pinned+selftest",
+      "level": "block",
+      "ok": true,
+      "value": "dc7605d167a2"
+    },
+    {
+      "gate": "schema-valid",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "train-all-keep-strict",
+      "level": "block",
+      "ok": true,
+      "value": {
+        "KEEP": 122
+      }
+    },
+    {
+      "gate": "secrets==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "abs-paths==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "exact-dup==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "conflicts==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "near-dup<=2%",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "expected==input==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "intent-auto-lines==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "intent-model/personal==0",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "intent-shared<=5%",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "source<=MAX_FOCUS_CHARS",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "no-commit-group-crosses-split",
+      "level": "block",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "gate": "eval-nonempty",
+      "level": "warn",
+      "ok": true,
+      "value": 13
+    },
+    {
+      "gate": "closure-failure(context)<=10%",
+      "level": "block",
+      "ok": true,
+      "value": 0.05
+    },
+    {
+      "gate": "closure-failure(all)<=30%",
+      "level": "warn",
+      "ok": false,
+      "value": 0.304
+    },
+    {
+      "gate": "tested-share>=30%",
+      "level": "warn",
+      "ok": false,
+      "value": 0.231
+    },
+    {
+      "gate": "max-rows-per-commit<=8",
+      "level": "block",
+      "ok": true,
+      "value": 8
+    }
+  ],
+  "export_allowed": true
+}

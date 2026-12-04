@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import ROOT
-from .host import HostMismatch, file_sha256, load_pin, require_host, resolve_host, selftest, PIN_PATH
+from .host import HostMismatch, load_pin, require_host, resolve_host, selftest, PIN_PATH
 
 
 def _host_args(p: argparse.ArgumentParser) -> None:
@@ -62,19 +62,24 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "pin":
         pin = load_pin()
-        from .host import find_bin, _git_head
+        from .host import _git_head, build_info_commit, find_bin, host_digests
 
         b = find_bin(pin, a.aura_bin)
-        digest = file_sha256(b)
+        dg = host_digests(b)
         src = Path(a.aura_src) if a.aura_src else b.parent.parent
-        info = {"bin": str(b), "bin_sha256": digest, "src_sha": _git_head(src), "pinned_sha": pin["aura_sha"]}
+        src_sha = _git_head(src) or (build_info_commit(b) if not a.aura_src else "")
+        info = {"bin": str(b), **dg, "src_sha": src_sha, "pinned_sha": pin["aura_sha"]}
         print(json.dumps(info, indent=2))
         if a.write:
             if info["src_sha"] != pin["aura_sha"]:
                 print("pin: refusing to add a binary built from a different Aura SHA", file=sys.stderr)
                 return 3
-            if digest not in pin["bin_sha256"]:
-                pin["bin_sha256"].append(digest)
+            changed = False
+            for key in ("bin_sha256", "launcher_sha256", "rt_tree_sha256"):
+                if key in dg and dg[key] not in pin.setdefault(key, []):
+                    pin[key].append(dg[key])
+                    changed = True
+            if changed:
                 PIN_PATH.write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
         return 0
 
