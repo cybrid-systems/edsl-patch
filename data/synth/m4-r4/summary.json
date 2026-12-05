@@ -1,0 +1,509 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 588e2fde8",
+  "pool_candidates": 382,
+  "pool_dedup": {
+    "prior": 172,
+    "dup": 13
+  },
+  "pool_sec": 27.5,
+  "pool_repos": [
+    {
+      "repo": "aura-aima",
+      "head": "511726901da3b777b96309fa23e71d16411f8aa0",
+      "defines": 104,
+      "tried": 64,
+      "closed": 40,
+      "drop": {
+        "no-callee": 18,
+        "identity-error": 6
+      }
+    },
+    {
+      "repo": "aura-coder",
+      "head": "2aa03ea5331c05e74c159d7ed194dd67edadc177",
+      "defines": 24,
+      "tried": 24,
+      "closed": 10,
+      "drop": {
+        "no-callee": 12,
+        "identity-reject": 2
+      }
+    },
+    {
+      "repo": "aura-harness",
+      "head": "ad89b3e5ec1dbe17778df3abf16fd0dd608b3823",
+      "defines": 291,
+      "tried": 143,
+      "closed": 40,
+      "drop": {
+        "identity-reject": 43,
+        "no-callee": 43,
+        "context-load": 12,
+        "identity-error": 4
+      }
+    },
+    {
+      "repo": "aura-kernel-sink",
+      "head": "f089a4a38fdf994f170fcd927d2fe9c2bd5cf3a4",
+      "defines": 224,
+      "tried": 96,
+      "closed": 40,
+      "drop": {
+        "no-callee": 41,
+        "context-load": 2,
+        "identity-error": 4,
+        "identity-reject": 9
+      }
+    },
+    {
+      "repo": "aura-pad",
+      "head": "3cf0f86e7d58d7b61e2c6dd51e1fe23e887c5495",
+      "defines": 1270,
+      "tried": 80,
+      "closed": 40,
+      "drop": {
+        "abs-path": 2,
+        "no-callee": 25,
+        "identity-reject": 12
+      }
+    },
+    {
+      "repo": "aura-redis",
+      "head": "c66ba65d768306d1ff430db8f7b1ab7290e94a2d",
+      "defines": 138,
+      "tried": 62,
+      "closed": 40,
+      "drop": {
+        "no-callee": 17,
+        "identity-reject": 2
+      }
+    },
+    {
+      "repo": "aura-rl-sutton",
+      "head": "115d803cd73c59a097fff9e5608218eb02178542",
+      "defines": 423,
+      "tried": 58,
+      "closed": 40,
+      "drop": {
+        "no-callee": 10,
+        "context-load": 5
+      }
+    },
+    {
+      "repo": "aura-rocks",
+      "head": "9508f573405eb06d63490042d6b6f89a4b1895ec",
+      "defines": 321,
+      "tried": 64,
+      "closed": 40,
+      "drop": {
+        "no-callee": 14,
+        "context-load": 5,
+        "identity-reject": 5
+      }
+    },
+    {
+      "repo": "aura-runner",
+      "head": "f8988e615603fb7049ec167e8c4e86c647e2dc53",
+      "defines": 1318,
+      "tried": 91,
+      "closed": 40,
+      "drop": {
+        "no-callee": 38,
+        "identity-reject": 6,
+        "context-load": 4
+      }
+    },
+    {
+      "repo": "aura-memory",
+      "head": "c1db3925ffbf02cc5f63b072c84c1fc55f8e55e4",
+      "defines": 534,
+      "tried": 92,
+      "closed": 40,
+      "drop": {
+        "no-callee": 38,
+        "context-load": 12
+      }
+    },
+    {
+      "repo": "aura-scm-agents",
+      "head": "013516acdfb190afa9333f339c28206fdc12b03c",
+      "defines": 157,
+      "tried": 142,
+      "closed": 40,
+      "drop": {
+        "no-callee": 43,
+        "context-load": 48,
+        "identity-reject": 6,
+        "identity-error": 4
+      }
+    },
+    {
+      "repo": "aura-eda-agents",
+      "head": "aff04f5218cb4addaefbaef9ad690100cd9bfdf0",
+      "defines": 31,
+      "tried": 31,
+      "closed": 9,
+      "drop": {
+        "no-callee": 11,
+        "identity-reject": 11
+      }
+    },
+    {
+      "repo": "aura-kernel-agents",
+      "head": "05b4ec18bc631a013ad4a298a3e6c4ff7c2f1b92",
+      "defines": 18,
+      "tried": 18,
+      "closed": 3,
+      "drop": {
+        "no-callee": 11,
+        "identity-reject": 4
+      }
+    },
+    {
+      "repo": "aura-starter-kits",
+      "head": "897a344620c448f949b60473b20e18c7c76b18e1",
+      "defines": 26,
+      "tried": 26,
+      "closed": 16,
+      "drop": {
+        "no-callee": 8,
+        "identity-error": 2
+      }
+    },
+    {
+      "repo": "aura-typeplay",
+      "head": "786738a927763dc47ac9a73129ee867e4b2b0ba0",
+      "defines": 19,
+      "tried": 19,
+      "closed": 9,
+      "drop": {
+        "no-callee": 10
+      }
+    },
+    {
+      "repo": "aura-maintainer",
+      "head": "0d030ad09122a57c732ebeb6f0d46814de68a6de",
+      "defines": 6,
+      "tried": 6,
+      "closed": 0,
+      "drop": {
+        "no-callee": 2,
+        "context-load": 1,
+        "identity-reject": 3
+      }
+    },
+    {
+      "repo": "aura-insight",
+      "head": "fa64aa2609e6883fcd0683fdcb057208028da305",
+      "defines": 77,
+      "tried": 71,
+      "closed": 40,
+      "drop": {
+        "no-callee": 22,
+        "identity-reject": 6
+      }
+    },
+    {
+      "repo": "aura-perf",
+      "head": "a3350891fe1f29b83c3f1b8b55f71b5e1eeccb74",
+      "defines": 563,
+      "tried": 96,
+      "closed": 40,
+      "drop": {
+        "context-load": 19,
+        "no-callee": 33,
+        "identity-reject": 4
+      }
+    },
+    {
+      "repo": "aura-agents",
+      "head": "1ae4fc75f1293f6c3cc296e58bcbeab022cff50c",
+      "defines": 796,
+      "tried": 74,
+      "closed": 40,
+      "drop": {
+        "no-callee": 22,
+        "identity-reject": 6,
+        "context-load": 3
+      }
+    }
+  ],
+  "defines": 85,
+  "defines_planned": 360,
+  "workers": 12,
+  "wall_sec": 1591.0,
+  "runs": 2,
+  "usage": {
+    "prompt_tokens": 265980,
+    "completion_tokens": 974762,
+    "calls": 340
+  },
+  "contexts": 85,
+  "attempts": 255,
+  "accepted": 183,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 157,
+    "KEEP_WEAK": 26,
+    "ROLLBACK": 72
+  },
+  "tasks": {
+    "locate": {
+      "n": 85,
+      "judged": 85,
+      "schema_ok": 74,
+      "pass": 72,
+      "pass_rate_judged": 0.847,
+      "exact": 0,
+      "labels": {
+        "KEEP": 72,
+        "ROLLBACK": 13
+      },
+      "fail_reasons": {
+        "schema": 11,
+        "not-rebind": 1,
+        "body-changed": 1
+      },
+      "latency_p50": 25.77,
+      "by_repo": {
+        "aura-perf": {
+          "n": 7,
+          "pass": 7
+        },
+        "aura-harness": {
+          "n": 4,
+          "pass": 4
+        },
+        "aura-rocks": {
+          "n": 6,
+          "pass": 6
+        },
+        "aura-insight": {
+          "n": 6,
+          "pass": 3
+        },
+        "aura-aima": {
+          "n": 4,
+          "pass": 2
+        },
+        "aura-runner": {
+          "n": 13,
+          "pass": 12
+        },
+        "aura-scm-agents": {
+          "n": 5,
+          "pass": 5
+        },
+        "aura-pad": {
+          "n": 11,
+          "pass": 11
+        },
+        "aura-memory": {
+          "n": 4,
+          "pass": 3
+        },
+        "aura-agents": {
+          "n": 6,
+          "pass": 3
+        },
+        "aura-redis": {
+          "n": 9,
+          "pass": 7
+        },
+        "aura-typeplay": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-rl-sutton": {
+          "n": 6,
+          "pass": 6
+        },
+        "aura-kernel-sink": {
+          "n": 2,
+          "pass": 1
+        },
+        "aura-eda-agents": {
+          "n": 1,
+          "pass": 1
+        }
+      }
+    },
+    "deps": {
+      "n": 85,
+      "judged": 85,
+      "schema_ok": 69,
+      "pass": 62,
+      "pass_rate_judged": 0.729,
+      "exact": 0,
+      "labels": {
+        "KEEP": 62,
+        "ROLLBACK": 23
+      },
+      "fail_reasons": {
+        "schema": 16,
+        "body-changed": 4,
+        "deps-mismatch": 2,
+        "not-rebind": 1
+      },
+      "latency_p50": 13.07,
+      "by_repo": {
+        "aura-perf": {
+          "n": 7,
+          "pass": 7
+        },
+        "aura-harness": {
+          "n": 4,
+          "pass": 4
+        },
+        "aura-rocks": {
+          "n": 6,
+          "pass": 5
+        },
+        "aura-insight": {
+          "n": 6,
+          "pass": 4
+        },
+        "aura-aima": {
+          "n": 4,
+          "pass": 3
+        },
+        "aura-runner": {
+          "n": 13,
+          "pass": 9
+        },
+        "aura-scm-agents": {
+          "n": 5,
+          "pass": 5
+        },
+        "aura-pad": {
+          "n": 11,
+          "pass": 11
+        },
+        "aura-memory": {
+          "n": 4,
+          "pass": 1
+        },
+        "aura-agents": {
+          "n": 6,
+          "pass": 3
+        },
+        "aura-redis": {
+          "n": 9,
+          "pass": 4
+        },
+        "aura-typeplay": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-rl-sutton": {
+          "n": 6,
+          "pass": 4
+        },
+        "aura-kernel-sink": {
+          "n": 2,
+          "pass": 1
+        },
+        "aura-eda-agents": {
+          "n": 1,
+          "pass": 0
+        }
+      }
+    },
+    "fill": {
+      "n": 85,
+      "judged": 85,
+      "schema_ok": 82,
+      "pass": 49,
+      "pass_rate_judged": 0.576,
+      "exact": 7,
+      "labels": {
+        "KEEP_WEAK": 26,
+        "ROLLBACK": 36,
+        "KEEP": 23
+      },
+      "fail_reasons": {
+        "behavior-diff": 24,
+        "host-reject": 8,
+        "schema": 1,
+        "truncated": 2,
+        "not-rebind": 1
+      },
+      "latency_p50": 77.92,
+      "by_repo": {
+        "aura-perf": {
+          "n": 7,
+          "pass": 5
+        },
+        "aura-harness": {
+          "n": 4,
+          "pass": 1
+        },
+        "aura-rocks": {
+          "n": 6,
+          "pass": 4
+        },
+        "aura-insight": {
+          "n": 6,
+          "pass": 4
+        },
+        "aura-aima": {
+          "n": 4,
+          "pass": 3
+        },
+        "aura-runner": {
+          "n": 13,
+          "pass": 8
+        },
+        "aura-scm-agents": {
+          "n": 5,
+          "pass": 3
+        },
+        "aura-pad": {
+          "n": 11,
+          "pass": 5
+        },
+        "aura-memory": {
+          "n": 4,
+          "pass": 2
+        },
+        "aura-agents": {
+          "n": 6,
+          "pass": 2
+        },
+        "aura-redis": {
+          "n": 9,
+          "pass": 5
+        },
+        "aura-typeplay": {
+          "n": 1,
+          "pass": 0
+        },
+        "aura-rl-sutton": {
+          "n": 6,
+          "pass": 5
+        },
+        "aura-kernel-sink": {
+          "n": 2,
+          "pass": 1
+        },
+        "aura-eda-agents": {
+          "n": 1,
+          "pass": 1
+        }
+      },
+      "behavior": {
+        "no-signal": 26,
+        "fail": 24,
+        "pass": 23
+      }
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 1492666,
+    "rows_added": 523,
+    "warnings": [],
+    "data_bytes": 14210051
+  }
+}
