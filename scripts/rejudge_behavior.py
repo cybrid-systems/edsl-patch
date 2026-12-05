@@ -26,6 +26,7 @@ from behavior_gate import GATE_VERSION, callsite_args, gate, repo_texts
 from parse_aura import bodies_equivalent, lambda_param_form
 from pipeline.report import ABS
 from pipeline.units import top_forms
+from synth import _TMP, _host_prefixes
 from synth_store import hole_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,7 +112,16 @@ def main(argv: list[str] | None = None) -> int:
     fills = load_fills(a.round_dir)
     with ThreadPoolExecutor(a.workers) as ex:
         verdicts = list(ex.map(lambda f: judge_one(f, a.repo_root), fills))
-    lines = [json.dumps(v, ensure_ascii=False) for v in verdicts]
+    # Probe output can echo the host install path (e.g. a function that prints its own `aura` binary):
+    # scrub it the way synth.py does before the abs-path gate.
+    pre = _host_prefixes()
+
+    def scrub(t: str) -> str:
+        for x in pre:
+            t = t.replace(x, "<aura-host>")
+        return _TMP.sub("<tmp>", t)
+
+    lines = [scrub(json.dumps(v, ensure_ascii=False)) for v in verdicts]
     bad = [i for i, l in enumerate(lines) if ABS.search(l)]
     if bad:
         print(f"rejudge: abs-path in rows {bad[:5]}", file=sys.stderr)
