@@ -1,0 +1,16 @@
+{
+  "files": {
+    "verdicts.jsonl": {
+      "bytes": 58524,
+      "rows": 62,
+      "sha256": "41356ea169cfecc46cac36dcf0dcd3c7c25867014412e6dbb7afe20a1c89b5fe"
+    },
+    "summary.json": {
+      "bytes": 426,
+      "rows": 24,
+      "sha256": "da85039a3293107a82de22e5d28ca767f13b83b32cf0fdc8831f86ca2907fcb6"
+    }
+  },
+  "source_round": "data/synth/m4-r7",
+  "command": "python3 scripts/rejudge_behavior.py data/synth/m4-r7 --repo-root <checkouts>"
+}
