@@ -3,7 +3,7 @@
 - 教师：`MiniMax-M4`。宿主：`pins/aura-host.json`（nightly 588e2fde8）。fill 行为门禁 behavior-v3。
 - 候选池：同 19 个公开仓库 HEAD；剔除与 batch1 / pilot1 / m4-r1..r5 重复的 242 个、池内重复 4 个之后，剩 321 个候选
   （`pool_candidates` 是去重后的数字），全部冻结（seed 41，与前五轮零重叠）。这是候选池里剩下的全部。
-- **只跑完了 96 / 321 个 define**：15:33（UTC+8）MiniMax Token Plan 返回 2056「用量上限」（15:00–20:00 窗口用完，周额度剩约 56%）。
+- **只跑完了 96 / 321 个 define**：15:33（UTC+8）MiniMax Token Plan 返回 2056「用量上限」（15:00–20:00 窗口用完）。
   用 `--write-partial` 写出已完成部分；还有 225 个 define 未跑。本轮出现在 14 个仓库。
 - 耗时约 26 分钟，384 次调用，319,464 prompt + 1,023,673 completion tokens（按行统计）。
 
