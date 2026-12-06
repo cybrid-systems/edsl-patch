@@ -104,6 +104,18 @@ class Labels(unittest.TestCase):
             att = expand(out, "attempts")
             self.assertEqual(att[0]["label"], "ROLLBACK")
 
+    def test_expand_overlay_on_old_self_contained_round(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "data" / "synth" / "old1"
+            d.mkdir(parents=True)
+            rows = [{"id": f"o{i}", "input": {"source": "(define x 1)"}, "target": [], "verify": {"label": "KEEP"}} for i in range(2)]
+            (d / "accepted.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            g = d.parent / "rejudge" / "behavior-v4" / "old1"
+            g.mkdir(parents=True)
+            (g / "verdicts.jsonl").write_text(json.dumps({"id": "o1", "old": {"label": "KEEP"}, "new": {"label": "ROLLBACK"}}) + "\n")
+            self.assertEqual([r["id"] for r in expand(d)], ["o0"])
+            self.assertEqual(len(expand(d, rejudge="none")), 2)
+
     def test_prior_keys_normalize_whitespace(self):
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / "a.jsonl"

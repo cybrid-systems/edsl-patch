@@ -15,6 +15,15 @@ Inputs come from three sources, each run as its own probe program (a hang loses 
             covers globals initialised to an empty list (`(define *events* (list))`) that flat
             boundary / random lists cannot exercise.
 
+  limits    (v4) probes derived from the ORIGINAL body: every integer constant compared with a parameter
+            (`(> (string-length key) 9999)`, `(>= (length xs) 8)`, `(= type 68)`, also through `let`
+            aliases) gets that parameter at C-1 / C / C+1 (strings, lists and vectors are built at that
+            size with `make-string` / `make-list` / `make-vector`, so oversized inputs never sit in the
+            program text); string literals the body compares a parameter with get that literal, a
+            longer one and ""; parameters tested with a type predicate (`string?`, `list?`, ...) get
+            values of the other types. This is where error branches live, and the line compare treats
+            error vs non-error as a difference.
+
 Globals the body reads (define-vars of the context) are inputs too: boundary / random / shape chunks
 `set!` them before a call. The original is run twice; a probe line that differs between those two runs is
 nondeterministic and not compared.
@@ -35,12 +44,14 @@ from edsl_patch import PatchError
 from parse_aura import code_symbols, lambda_param_form
 from pipeline.units import top_forms
 
-GATE_VERSION = "behavior-v3"
+GATE_VERSION = "behavior-v4"
 MAX_CALLSITE = 10
 MAX_BOUNDARY = 14
 MAX_RANDOM = 12
 MAX_GLOBALS = 3
 MAX_SHAPE = 24
+MAX_LIMITS = 36
+MAX_LIMIT_SIZE = 2_000_000  # larger constants are skipped, not truncated
 MAX_REC_WIDTH = 6
 MAX_REC_KEYS = 6
 PROBE_TIMEOUT = 20
@@ -230,6 +241,148 @@ def _infer_kinds(nparams: int, sites: list[list[str]], body: str, params: list[s
     return kinds
 
 
+_TOK = re.compile(r'''\s+|;[^\n]*|(?P<open>[(\[])|(?P<close>[)\]])|(?P<quote>')|(?P<str>"(?:[^"\\]|\\.)*")|(?P<atom>[^\s()\[\]";']+)''')
+_SIZE_OPS = {"string-length": "str", "length": "list", "vector-length": "vec"}
+_CMP_OPS = {"<", ">", "<=", ">=", "="}
+_TYPE_PREDS = {"string?", "number?", "integer?", "list?", "pair?", "null?", "hash?", "vector?", "boolean?", "symbol?"}
+TYPE_PROBES = ["0", "-1", '""', "(list)", "#f", "(hash)"]
+
+
+def read_sexpr(text: str):
+    """Tiny reader for the limits scan: nested python lists, atoms as str, string literals as ('s', text)."""
+    stack: list[list] = [[]]
+    for m in _TOK.finditer(text):
+        if m.group("open"):
+            stack.append([])
+        elif m.group("close"):
+            if len(stack) > 1:
+                x = stack.pop()
+                stack[-1].append(x)
+        elif m.group("quote"):
+            stack[-1].append("'")
+        elif m.group("str") is not None:
+            stack[-1].append(("s", m.group("str")[1:-1]))
+        elif m.group("atom"):
+            stack[-1].append(m.group("atom"))
+    while len(stack) > 1:
+        x = stack.pop()
+        stack[-1].append(x)
+    return stack[0]
+
+
+def _walk(node):
+    yield node
+    if isinstance(node, list):
+        for x in node:
+            yield from _walk(x)
+
+
+def _int(x) -> int | None:
+    return int(x) if isinstance(x, str) and re.fullmatch(r"[+-]?\d+", x) else None
+
+
+def limit_targets(body: str, params: list[str], globals_: list[str] | None = None) -> dict:
+    """What the ORIGINAL body compares its parameters (and global variables) with.
+
+    {"size": [(kind, target, C)], "num": [(target, C)], "lit": [(target, text)], "typed": [target],
+     "errors": bool}; a target is a parameter index (int) or a global name (str)."""
+    tree = read_sexpr(body)
+    names = {p: i for i, p in enumerate(params)}
+    for g in globals_ or []:
+        names.setdefault(g, g)
+    alias: dict[str, tuple] = {}
+
+    def resolve(e):
+        """-> ('num', target) | (kind, target) | None"""
+        if isinstance(e, str):
+            if e in alias:
+                return alias[e]
+            return ("num", names[e]) if e in names else None
+        if isinstance(e, list) and len(e) == 2 and e[0] in _SIZE_OPS and isinstance(e[1], str):
+            t = alias.get(e[1], ("num", names.get(e[1]))) if e[1] in alias or e[1] in names else None
+            if t and t[0] == "num" and t[1] is not None:
+                return (_SIZE_OPS[e[0]], t[1])
+        return None
+
+    nodes = [n for n in _walk(tree) if isinstance(n, list) and n]
+    for n in nodes:  # let / let* / named-let bindings first so comparisons can see aliases
+        if isinstance(n[0], str) and n[0] in ("let", "let*") and len(n) > 1:
+            binds = n[1] if isinstance(n[1], list) else (n[2] if len(n) > 2 and isinstance(n[2], list) else [])
+            for b in binds if isinstance(binds, list) else []:
+                if isinstance(b, list) and len(b) == 2 and isinstance(b[0], str):
+                    r = resolve(b[1])
+                    if r:
+                        alias[b[0]] = r
+    out = {"size": [], "num": [], "lit": [], "typed": [], "errors": False}
+    for n in nodes:
+        op = n[0]
+        if not isinstance(op, str):
+            continue
+        if op == "error":
+            out["errors"] = True
+        if op in _TYPE_PREDS and len(n) == 2 and isinstance(n[1], str) and n[1] in names:
+            out["typed"].append(names[n[1]])
+        if op in _CMP_OPS and len(n) == 3:
+            for a, b in ((n[1], n[2]), (n[2], n[1])):
+                c = _int(b)
+                r = resolve(a) if c is not None else None
+                if r is None:
+                    continue
+                if r[0] == "num":
+                    out["num"].append((r[1], c))
+                else:
+                    out["size"].append((r[0], r[1], c))
+        if op in ("string=?", "equal?", "string-ci=?") and len(n) == 3:
+            for a, b in ((n[1], n[2]), (n[2], n[1])):
+                if isinstance(b, tuple) and b[0] == "s" and isinstance(a, str) and a in names and a not in alias:
+                    out["lit"].append((names[a], b[1]))
+    for k in ("size", "num", "lit"):
+        out[k] = sorted(set(out[k]), key=lambda t: (str(t[0]) if k != "size" else str(t[1]), str(t[-1])))
+    out["typed"] = sorted(set(out["typed"]), key=str)
+    return out
+
+
+def _sized(kind: str, n: int) -> str:
+    return {"str": f"(make-string {n} #\\a)", "list": f"(make-list {n} 0)", "vec": f"(make-vector {n} 0)"}[kind]
+
+
+def limit_calls(c: dict, params: list[str], base: list[str], globals_: list[str]) -> tuple[list, dict]:
+    """Deterministic probe calls (args, set!s) for the limits chunk, plus the targets they came from."""
+    t = limit_targets(c["body"], params, globals_)
+    calls: list[tuple[list[str], dict]] = []
+
+    def put(target, value):
+        if isinstance(target, int):
+            if target < len(base):
+                args = list(base)
+                args[target] = value
+                calls.append((args, {}))
+        else:
+            calls.append((list(base), {target: value}))
+
+    for kind, target, k in t["size"]:
+        for n in sorted({max(k - 1, 0), max(k, 0), max(k + 1, 0)}):
+            if n <= MAX_LIMIT_SIZE:
+                put(target, _sized(kind, n))
+    for target, k in t["num"]:
+        for n in sorted({k - 1, k, k + 1}):
+            put(target, str(n))
+    for target, lit in t["lit"]:
+        esc = lit.replace("\\", "\\\\").replace('"', '\\"')
+        for v in (esc, esc + "x", ""):
+            put(target, f'"{v}"')
+    for target in t["typed"]:
+        for v in TYPE_PROBES:
+            put(target, v)
+    seen, out = set(), []
+    for args, sets in calls:
+        key = (tuple(args), tuple(sorted(sets.items())))
+        if key not in seen:
+            seen.add(key)
+            out.append((args, sets))
+    return out[:MAX_LIMITS], t
+
+
 _LISTREF = re.compile(r"\((?:list-ref|vector-ref)\s+[^\s()]+\s+(\d+)\s*\)")
 _CXR = {"car": 0, "cadr": 1, "caddr": 2, "cadddr": 3, "first": 0, "second": 1, "third": 2}
 _CXR_RE = re.compile(r"\((car|cadr|caddr|cadddr|first|second|third)\s")
@@ -356,6 +509,7 @@ def plan_inputs(c: dict, callsites: list[list[str]] | None = None) -> dict:
     ctx_text = body + "\n" + "\n".join(f.text for f in forms if f.name != c["name"])
     shape = record_shape(ctx_text)
     shape_calls = _shape_calls(base, kinds, globals_, gkinds, record_values(shape))
+    limit_list, limit_src = limit_calls(c, params, base, globals_)
     typed = []
     if nparams:
         for prof, vals in V1_PROFILES.items():
@@ -378,6 +532,8 @@ def plan_inputs(c: dict, callsites: list[list[str]] | None = None) -> dict:
         "random": rand,
         "shape": shape_calls,
         "record_shape": shape,
+        "limits": limit_list,
+        "limit_targets": {k: len(v) if isinstance(v, list) else v for k, v in limit_src.items()},
     }
 
 
@@ -457,7 +613,7 @@ def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]]
     distinct: set[str] = set()
     compared = useful = nondet = 0
     first_diff = None
-    for kind in ("typed", "callsite", "boundary", "random", "shape"):
+    for kind in ("typed", "callsite", "boundary", "random", "shape", "limits"):
         calls = plan[kind]
         if not calls:
             chunks[kind] = {"calls": 0}
@@ -491,7 +647,7 @@ def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]]
         nondet += st["nondet"]
         chunks[kind] = st
     rec = {"gate": GATE_VERSION, "params": plan["params"], "globals": watch, "kinds": plan["kinds"],
-           "callsites": len(plan["callsite"]), "record_shape": plan["record_shape"], "chunks": chunks, "compared": compared, "useful": useful,
+           "callsites": len(plan["callsite"]), "record_shape": plan["record_shape"], "limit_targets": plan["limit_targets"], "chunks": chunks, "compared": compared, "useful": useful,
            "nondet": nondet, "distinct_outputs": len(distinct)}
     if first_diff:
         rec.update(status="fail", first_diff=first_diff)

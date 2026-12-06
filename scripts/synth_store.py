@@ -139,6 +139,8 @@ def write_round(out: Path, contexts: list[dict], attempts: list[dict], accepted:
 def _jsonl(paths: list[Path]) -> list[dict]:
     rows = []
     for p in paths:
+        if not p.is_file():
+            continue
         rows += [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
     return rows
 
@@ -188,8 +190,9 @@ def expand(round_dir: Path, which: str = "accepted", rejudge: str | None = "late
             else:
                 r["verify"]["label"] = new
         inp = r["input"]
-        src = ctx[inp.pop("context_id")]
-        inp["source"] = hole_input(src, inp.pop("hole", None))
+        if "context_id" in inp:  # old self-contained rounds (batch1, pilot1) already carry input.source
+            src = ctx[inp.pop("context_id")]
+            inp["source"] = hole_input(src, inp.pop("hole", None))
         out.append(r)
     return out
 
