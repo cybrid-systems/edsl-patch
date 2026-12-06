@@ -39,7 +39,7 @@ RK_BODY = ("(lambda (type key val)\n"
            "    (if (> (string-length key) 9999) (error \"key longer than 9999\") #f)\n"
            "    (if (> (string-length val) 999999) (error \"value longer than 999999\") #f)\n"
            "    (string-append (if (= type 68) \"D\" \"P\") (rk-pad (string-length key) 4) (rk-pad (string-length val) 6) key val))")
-RK_SRC = ("(define (rk-pad n w) (string-append (make-string (- w (string-length (number->string n))) #\\0) (number->string n)))\n"
+RK_SRC = ("(define (rk-pad n w) (string-append (string-repeat \"0\" (- w (string-length (number->string n)))) (number->string n)))\n"
           f"(define rk-entry-encode {RK_BODY})\n")
 RK_HOLE = RK_SRC.replace(f"(define rk-entry-encode {RK_BODY})", "(define rk-entry-encode (lambda (type key val) #f))")
 RK = {"name": "rk-entry-encode", "body": RK_BODY, "source": RK_SRC}
@@ -114,8 +114,8 @@ class Offline(unittest.TestCase):
         b, _ = limit_calls(RK, ["type", "key", "val"], base, [])
         self.assertEqual(a, b)
         keys = [args[1] for args, _ in a if args[1] != '" "']
-        self.assertEqual(keys, [f"(make-string {n} #\\a)" for n in (9998, 9999, 10000)])
-        self.assertIn((["1", '" "', "(make-string 1000000 #\\a)"], {}), a)
+        self.assertEqual(keys, [f'(string-repeat "a" {n})' for n in (9998, 9999, 10000)])
+        self.assertIn((["1", '" "', '(string-repeat "a" 1000000)'], {}), a)
         self.assertIn((["69", '" "', '" "'], {}), a)
         self.assertLessEqual(len(a), 36)
         self.assertNotIn("9999999", " ".join(x for args, _ in a for x in args))  # no oversized literal text

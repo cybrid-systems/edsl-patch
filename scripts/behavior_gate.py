@@ -18,7 +18,7 @@ Inputs come from three sources, each run as its own probe program (a hang loses 
   limits    (v4) probes derived from the ORIGINAL body: every integer constant compared with a parameter
             (`(> (string-length key) 9999)`, `(>= (length xs) 8)`, `(= type 68)`, also through `let`
             aliases) gets that parameter at C-1 / C / C+1 (strings, lists and vectors are built at that
-            size with `make-string` / `make-list` / `make-vector`, so oversized inputs never sit in the
+            size with `string-repeat` / `make-list` / `make-vector`, so oversized inputs never sit in the
             program text); string literals the body compares a parameter with get that literal, a
             longer one and ""; parameters tested with a type predicate (`string?`, `list?`, ...) get
             values of the other types. This is where error branches live, and the line compare treats
@@ -343,7 +343,7 @@ def limit_targets(body: str, params: list[str], globals_: list[str] | None = Non
 
 
 def _sized(kind: str, n: int) -> str:
-    return {"str": f"(make-string {n} #\\a)", "list": f"(make-list {n} 0)", "vec": f"(make-vector {n} 0)"}[kind]
+    return {"str": f'(string-repeat "a" {n})', "list": f"(make-list {n} 0)", "vec": f"(make-vector {n} 0)"}[kind]
 
 
 def limit_calls(c: dict, params: list[str], base: list[str], globals_: list[str]) -> tuple[list, dict]:
