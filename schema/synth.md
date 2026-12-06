@@ -79,7 +79,7 @@ status, why, first_diff), `summary.json` (counts of same/down/up and every trans
 
 `synth_store.py expand` overlays the newest gate's verdicts (numeric version order) by default: a fill whose
 new label is `ROLLBACK` is dropped from `accepted`, other label changes are applied and recorded as
-`verify.rejudge = {gate, old, new}`. Committed round files are never rewritten; `--rejudge none` gives the raw round.
+`verify.rejudge = {gate, old, new}`. Verdicts match rows on `(id, meta.origin)` because the id alone repeats in batch1 (same-named defines in different files). Committed round files are never rewritten; `--rejudge none` gives the raw round.
 
 ## Resume and quota
 

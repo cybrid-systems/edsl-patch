@@ -1,0 +1,25 @@
+{
+  "gate": "behavior-v4",
+  "round": "m4-r6",
+  "fills": 77,
+  "change": {
+    "same": 77,
+    "down": 0,
+    "up": 0
+  },
+  "transitions": {
+    "KEEP->KEEP": 27,
+    "KEEP_WEAK->KEEP_WEAK": 36,
+    "ROLLBACK->ROLLBACK": 14
+  },
+  "new_status": {
+    "fail": 14,
+    "no-signal:all-err": 21,
+    "no-signal:constant-output": 14,
+    "no-signal:variadic": 1,
+    "pass": 17,
+    "pass:exact": 10
+  },
+  "with_callsites": 10,
+  "repo_root": "edsl-m4-src"
+}

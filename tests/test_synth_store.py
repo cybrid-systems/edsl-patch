@@ -116,6 +116,21 @@ class Labels(unittest.TestCase):
             self.assertEqual([r["id"] for r in expand(d)], ["o0"])
             self.assertEqual(len(expand(d, rejudge="none")), 2)
 
+    def test_expand_overlay_same_id_different_origin(self):
+        # batch1 reuses one id for same-named defines in different files; each row keeps its own verdict
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "data" / "synth" / "old2"
+            d.mkdir(parents=True)
+            rows = [{"id": "f1", "input": {"source": "x"}, "target": [], "verify": {"label": "KEEP"}, "meta": {"origin": f"r@1:{o}.aura"}} for o in ("a", "b")]
+            (d / "accepted.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            g = d.parent / "rejudge" / "behavior-v4" / "old2"
+            g.mkdir(parents=True)
+            vs = [{"id": "f1", "origin": "r@1:a.aura", "old": {"label": "KEEP"}, "new": {"label": "ROLLBACK"}},
+                  {"id": "f1", "origin": "r@1:b.aura", "old": {"label": "KEEP"}, "new": {"label": "KEEP_WEAK"}}]
+            (g / "verdicts.jsonl").write_text("".join(json.dumps(v) + "\n" for v in vs))
+            out = expand(d)
+            self.assertEqual([(r["meta"]["origin"], r["verify"]["label"]) for r in out], [("r@1:b.aura", "KEEP_WEAK")])
+
     def test_prior_keys_normalize_whitespace(self):
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / "a.jsonl"
