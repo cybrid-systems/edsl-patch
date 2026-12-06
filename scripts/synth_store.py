@@ -139,6 +139,8 @@ def write_round(out: Path, contexts: list[dict], attempts: list[dict], accepted:
 def _jsonl(paths: list[Path]) -> list[dict]:
     rows = []
     for p in paths:
+        if not p.is_file():
+            continue
         rows += [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
     return rows
 
@@ -154,7 +156,7 @@ def _gate_order(name: str) -> tuple:
 
 
 def rejudge_overlay(round_dir: Path, gate: str | None = "latest") -> tuple[str | None, dict[str, dict]]:
-    """(gate, {row id: verdict}) from data/synth/rejudge/<gate>/<round>/verdicts.jsonl; newest gate by default."""
+    """(gate, {(row id, origin): verdict}); the id alone is not unique in old rounds (batch1 reuses an id for same-named defines in different files) from data/synth/rejudge/<gate>/<round>/verdicts.jsonl; newest gate by default."""
     if gate in (None, "none"):
         return None, {}
     root = round_dir.parent / "rejudge"
@@ -166,7 +168,11 @@ def rejudge_overlay(round_dir: Path, gate: str | None = "latest") -> tuple[str |
     p = root / gate / round_dir.name / "verdicts.jsonl"
     if not p.is_file():
         raise StoreError(f"no rejudge {gate} for {round_dir.name}")
-    return gate, {v["id"]: v for v in _jsonl([p])}
+    over: dict = {}
+    for v in _jsonl([p]):
+        over[(v["id"], v.get("origin"))] = v
+        over.setdefault((v["id"], None), v)  # id-only fallback for rows without an origin
+    return gate, over
 
 
 def expand(round_dir: Path, which: str = "accepted", rejudge: str | None = "latest") -> list[dict]:
@@ -177,7 +183,7 @@ def expand(round_dir: Path, which: str = "accepted", rejudge: str | None = "late
     out = []
     for r in _jsonl(_family(round_dir, f"{which}.jsonl")):
         r = json.loads(json.dumps(r))
-        v = over.get(r.get("id"))
+        v = over.get((r.get("id"), (r.get("meta") or {}).get("origin"))) or over.get((r.get("id"), None))
         if v is not None:
             old, new = v["old"]["label"], v["new"]["label"]
             if new == "ROLLBACK" and which == "accepted":
@@ -188,8 +194,9 @@ def expand(round_dir: Path, which: str = "accepted", rejudge: str | None = "late
             else:
                 r["verify"]["label"] = new
         inp = r["input"]
-        src = ctx[inp.pop("context_id")]
-        inp["source"] = hole_input(src, inp.pop("hole", None))
+        if "context_id" in inp:  # old self-contained rounds (batch1, pilot1) already carry input.source
+            src = ctx[inp.pop("context_id")]
+            inp["source"] = hole_input(src, inp.pop("hole", None))
         out.append(r)
     return out
 

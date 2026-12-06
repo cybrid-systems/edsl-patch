@@ -1,0 +1,25 @@
+{
+  "gate": "behavior-v4",
+  "round": "batch1",
+  "fills": 123,
+  "change": {
+    "same": 49,
+    "down": 74,
+    "up": 0
+  },
+  "transitions": {
+    "KEEP->KEEP": 49,
+    "KEEP->KEEP_WEAK": 67,
+    "KEEP->ROLLBACK": 7
+  },
+  "new_status": {
+    "fail": 7,
+    "no-signal:all-err": 39,
+    "no-signal:constant-output": 25,
+    "no-signal:nothing-ran": 3,
+    "pass": 32,
+    "pass:exact": 17
+  },
+  "with_callsites": 22,
+  "repo_root": "edsl-synth-src"
+}
