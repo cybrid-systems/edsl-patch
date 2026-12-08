@@ -1,0 +1,446 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 588e2fde8",
+  "pool_candidates": 355,
+  "pool_dedup": {
+    "prior": 941,
+    "dup": 6
+  },
+  "pool_sec": 46.0,
+  "pool_repos": [
+    {
+      "repo": "aura-aima",
+      "head": "511726901da3b777b96309fa23e71d16411f8aa0",
+      "defines": 104,
+      "tried": 104,
+      "closed": 58,
+      "drop": {
+        "context-load": 2,
+        "no-callee": 37,
+        "identity-error": 7
+      }
+    },
+    {
+      "repo": "aura-coder",
+      "head": "2aa03ea5331c05e74c159d7ed194dd67edadc177",
+      "defines": 24,
+      "tried": 24,
+      "closed": 10,
+      "drop": {
+        "no-callee": 12,
+        "identity-reject": 2
+      }
+    },
+    {
+      "repo": "aura-harness",
+      "head": "ad89b3e5ec1dbe17778df3abf16fd0dd608b3823",
+      "defines": 291,
+      "tried": 291,
+      "closed": 78,
+      "drop": {
+        "no-callee": 98,
+        "identity-reject": 74,
+        "context-load": 34,
+        "identity-error": 7
+      }
+    },
+    {
+      "repo": "aura-kernel-sink",
+      "head": "f089a4a38fdf994f170fcd927d2fe9c2bd5cf3a4",
+      "defines": 224,
+      "tried": 224,
+      "closed": 95,
+      "drop": {
+        "no-callee": 94,
+        "context-load": 5,
+        "identity-reject": 22,
+        "identity-error": 8
+      }
+    },
+    {
+      "repo": "aura-pad",
+      "head": "3cf0f86e7d58d7b61e2c6dd51e1fe23e887c5495",
+      "defines": 1270,
+      "tried": 232,
+      "closed": 120,
+      "drop": {
+        "no-callee": 62,
+        "identity-reject": 39,
+        "abs-path": 7,
+        "identity-error": 1
+      }
+    },
+    {
+      "repo": "aura-redis",
+      "head": "c66ba65d768306d1ff430db8f7b1ab7290e94a2d",
+      "defines": 138,
+      "tried": 138,
+      "closed": 95,
+      "drop": {
+        "no-callee": 39,
+        "identity-reject": 4
+      }
+    },
+    {
+      "repo": "aura-rl-sutton",
+      "head": "115d803cd73c59a097fff9e5608218eb02178542",
+      "defines": 423,
+      "tried": 202,
+      "closed": 120,
+      "drop": {
+        "no-callee": 43,
+        "context-load": 36
+      }
+    },
+    {
+      "repo": "aura-rocks",
+      "head": "9508f573405eb06d63490042d6b6f89a4b1895ec",
+      "defines": 321,
+      "tried": 236,
+      "closed": 120,
+      "drop": {
+        "no-callee": 74,
+        "context-load": 23,
+        "identity-reject": 16
+      }
+    },
+    {
+      "repo": "aura-runner",
+      "head": "f8988e615603fb7049ec167e8c4e86c647e2dc53",
+      "defines": 1318,
+      "tried": 233,
+      "closed": 120,
+      "drop": {
+        "no-callee": 85,
+        "identity-reject": 14,
+        "context-load": 9,
+        "context-too-long": 2
+      }
+    },
+    {
+      "repo": "aura-memory",
+      "head": "c1db3925ffbf02cc5f63b072c84c1fc55f8e55e4",
+      "defines": 534,
+      "tried": 255,
+      "closed": 120,
+      "drop": {
+        "no-callee": 104,
+        "context-load": 28
+      }
+    },
+    {
+      "repo": "aura-scm-agents",
+      "head": "013516acdfb190afa9333f339c28206fdc12b03c",
+      "defines": 157,
+      "tried": 157,
+      "closed": 42,
+      "drop": {
+        "no-callee": 48,
+        "context-load": 55,
+        "identity-reject": 8,
+        "identity-error": 4
+      }
+    },
+    {
+      "repo": "aura-eda-agents",
+      "head": "aff04f5218cb4addaefbaef9ad690100cd9bfdf0",
+      "defines": 31,
+      "tried": 31,
+      "closed": 9,
+      "drop": {
+        "identity-reject": 11,
+        "no-callee": 11
+      }
+    },
+    {
+      "repo": "aura-kernel-agents",
+      "head": "05b4ec18bc631a013ad4a298a3e6c4ff7c2f1b92",
+      "defines": 18,
+      "tried": 18,
+      "closed": 3,
+      "drop": {
+        "no-callee": 11,
+        "identity-reject": 4
+      }
+    },
+    {
+      "repo": "aura-starter-kits",
+      "head": "897a344620c448f949b60473b20e18c7c76b18e1",
+      "defines": 26,
+      "tried": 26,
+      "closed": 16,
+      "drop": {
+        "no-callee": 8,
+        "identity-error": 2
+      }
+    },
+    {
+      "repo": "aura-typeplay",
+      "head": "786738a927763dc47ac9a73129ee867e4b2b0ba0",
+      "defines": 19,
+      "tried": 19,
+      "closed": 9,
+      "drop": {
+        "no-callee": 10
+      }
+    },
+    {
+      "repo": "aura-maintainer",
+      "head": "0d030ad09122a57c732ebeb6f0d46814de68a6de",
+      "defines": 6,
+      "tried": 6,
+      "closed": 0,
+      "drop": {
+        "context-load": 1,
+        "no-callee": 2,
+        "identity-reject": 3
+      }
+    },
+    {
+      "repo": "aura-insight",
+      "head": "fa64aa2609e6883fcd0683fdcb057208028da305",
+      "defines": 77,
+      "tried": 77,
+      "closed": 47,
+      "drop": {
+        "no-callee": 24,
+        "identity-reject": 6
+      }
+    },
+    {
+      "repo": "aura-perf",
+      "head": "a3350891fe1f29b83c3f1b8b55f71b5e1eeccb74",
+      "defines": 563,
+      "tried": 308,
+      "closed": 120,
+      "drop": {
+        "context-load": 73,
+        "no-callee": 101,
+        "identity-reject": 11
+      }
+    },
+    {
+      "repo": "aura-agents",
+      "head": "1ae4fc75f1293f6c3cc296e58bcbeab022cff50c",
+      "defines": 796,
+      "tried": 256,
+      "closed": 120,
+      "drop": {
+        "no-callee": 95,
+        "context-load": 22,
+        "identity-reject": 16,
+        "identity-error": 1
+      }
+    }
+  ],
+  "defines": 79,
+  "defines_planned": 355,
+  "workers": 8,
+  "wall_sec": 2526.5,
+  "runs": 2,
+  "usage": {
+    "prompt_tokens": 263238,
+    "completion_tokens": 866963,
+    "calls": 313
+  },
+  "contexts": 79,
+  "attempts": 237,
+  "accepted": 185,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 162,
+    "ROLLBACK": 49,
+    "KEEP_WEAK": 23,
+    "DROP": 3
+  },
+  "tasks": {
+    "locate": {
+      "n": 79,
+      "judged": 78,
+      "schema_ok": 69,
+      "pass": 68,
+      "pass_rate_judged": 0.872,
+      "exact": 0,
+      "labels": {
+        "KEEP": 68,
+        "ROLLBACK": 10,
+        "DROP": 1
+      },
+      "fail_reasons": {
+        "schema": 9,
+        "wrong-target": 1,
+        "describe-failed": 1
+      },
+      "latency_p50": 25.06,
+      "by_repo": {
+        "aura-rl-sutton": {
+          "n": 10,
+          "pass": 9
+        },
+        "aura-agents": {
+          "n": 11,
+          "pass": 11
+        },
+        "aura-runner": {
+          "n": 19,
+          "pass": 15
+        },
+        "aura-pad": {
+          "n": 16,
+          "pass": 14
+        },
+        "aura-redis": {
+          "n": 3,
+          "pass": 3
+        },
+        "aura-perf": {
+          "n": 8,
+          "pass": 7
+        },
+        "aura-rocks": {
+          "n": 10,
+          "pass": 8
+        },
+        "aura-memory": {
+          "n": 1,
+          "pass": 0
+        },
+        "aura-kernel-sink": {
+          "n": 1,
+          "pass": 1
+        }
+      }
+    },
+    "deps": {
+      "n": 79,
+      "judged": 78,
+      "schema_ok": 74,
+      "pass": 71,
+      "pass_rate_judged": 0.91,
+      "exact": 0,
+      "labels": {
+        "KEEP": 71,
+        "ROLLBACK": 7,
+        "DROP": 1
+      },
+      "fail_reasons": {
+        "deps-mismatch": 1,
+        "schema": 4,
+        "describe-failed": 1,
+        "body-changed": 2
+      },
+      "latency_p50": 13.97,
+      "by_repo": {
+        "aura-rl-sutton": {
+          "n": 10,
+          "pass": 8
+        },
+        "aura-agents": {
+          "n": 11,
+          "pass": 10
+        },
+        "aura-runner": {
+          "n": 19,
+          "pass": 16
+        },
+        "aura-pad": {
+          "n": 16,
+          "pass": 16
+        },
+        "aura-redis": {
+          "n": 3,
+          "pass": 3
+        },
+        "aura-perf": {
+          "n": 8,
+          "pass": 7
+        },
+        "aura-rocks": {
+          "n": 10,
+          "pass": 9
+        },
+        "aura-memory": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-kernel-sink": {
+          "n": 1,
+          "pass": 1
+        }
+      }
+    },
+    "fill": {
+      "n": 79,
+      "judged": 78,
+      "schema_ok": 76,
+      "pass": 46,
+      "pass_rate_judged": 0.59,
+      "exact": 13,
+      "labels": {
+        "ROLLBACK": 32,
+        "KEEP": 23,
+        "KEEP_WEAK": 23,
+        "DROP": 1
+      },
+      "fail_reasons": {
+        "behavior-diff": 22,
+        "host-reject": 6,
+        "not-rebind": 2,
+        "truncated": 1,
+        "schema": 1,
+        "describe-failed": 1
+      },
+      "latency_p50": 62.02,
+      "by_repo": {
+        "aura-rl-sutton": {
+          "n": 10,
+          "pass": 6
+        },
+        "aura-agents": {
+          "n": 11,
+          "pass": 8
+        },
+        "aura-runner": {
+          "n": 19,
+          "pass": 9
+        },
+        "aura-pad": {
+          "n": 16,
+          "pass": 9
+        },
+        "aura-redis": {
+          "n": 3,
+          "pass": 2
+        },
+        "aura-perf": {
+          "n": 8,
+          "pass": 3
+        },
+        "aura-rocks": {
+          "n": 10,
+          "pass": 7
+        },
+        "aura-memory": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-kernel-sink": {
+          "n": 1,
+          "pass": 1
+        }
+      },
+      "behavior": {
+        "fail": 22,
+        "pass": 23,
+        "no-signal": 23
+      }
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 1421738,
+    "rows_added": 501,
+    "warnings": [],
+    "data_bytes": 35885395
+  }
+}
