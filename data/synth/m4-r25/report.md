@@ -14,7 +14,7 @@
 - 267 条轨迹：KEEP 179、KEEP_WEAK 26、ROLLBACK 56、DROP 6；accepted 205 条（KEEP 179 + KEEP_WEAK 26）。
 - accepted 按仓库：aura-runner 67、aura-pad 65、aura-agents 44、aura-rl-sutton 14、aura-rocks 7、aura-perf 5、aura-redis 3。
 - fill 通过数（判定内）按仓库：aura-pad 19/27、aura-runner 18/29、aura-agents 11/19、aura-rl-sutton 4/6、aura-rocks 3/3、aura-perf 1/2、aura-redis 1/2、aura-scm-agents 0/1。
-- fill 通过率逐轮（判定内；r1–r9 为 v3，r10–r25 为 v4）：0.61、0.59、0.56、0.58、0.65、0.66、0.70、0.57、0.62、0.56、0.61、0.65、0.62、0.64、0.81、0.55、0.61、0.62、0.59、0.56、0.60、0.69、0.66，0.62、**0.66**。
+- fill 通过率逐轮（判定内；r1–r9 为 v3，r10–r25 为 v4）：0.61、0.59、0.56、0.58、0.65、0.66、0.70、0.57、0.62、0.56、0.61、0.65、0.62、0.64、0.81、0.55、0.61、0.62、0.59、0.56、0.60、0.69、0.66、0.62、**0.66**。
 - 失败原因：locate schema 12、describe-failed 2、not-rebind 1、wrong-target 1；deps schema 8、describe-failed 2、deps-mismatch 2、body-changed 1、not-rebind 1；fill behavior-diff 19、host-reject 7、schema 2、describe-failed 2、not-rebind 1、truncated 1。
 - fill KEEP_WEAK 26：无可比信号（全部调用报错 10、原函数输出恒定 15、可变参数 1）。10 条 fill 与原实现等价（`kind: exact`）。
 - 抽查：
