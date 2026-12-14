@@ -1,0 +1,351 @@
+{
+  "model": "MiniMax-M4",
+  "provider": "minimax",
+  "endpoint_type": "openai-compatible",
+  "base_url": "https://api.minimaxi.com/v1",
+  "decoding": {
+    "temperature": 0.0,
+    "max_tokens": 24000,
+    "retries": 3,
+    "seed": null
+  },
+  "eval": {
+    "version": "v2",
+    "path": "eval/repair/v2/eval.jsonl",
+    "sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca",
+    "n": 218
+  },
+  "host": {
+    "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+    "bin_sha256": "13164904b1e146988353ae8327dad3ceb290c761b3d93c82a69e8663f5791e7f",
+    "launcher_sha256": "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302",
+    "rt_tree_sha256": "aee2b87bc18b17c18c8fbb2a8aa350c9d0dd84a06a4109872d861c83d6385b82",
+    "asset": "aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+    "asset_sha256": "a02b3237f64d3bb68d77d03448d8e7ea86173fec38af23712829e058ac6734cd",
+    "asset_url": "https://github.com/cybrid-systems/aura/releases/download/nightly/aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+    "platform": "linux-arm64",
+    "selftest": {
+      "ok": true,
+      "cases": {
+        "accepts-plain-rebind": {
+          "want": true,
+          "got": true
+        },
+        "rejects-unbound-call": {
+          "want": false,
+          "got": false
+        },
+        "rejects-arity-mismatch": {
+          "want": false,
+          "got": false
+        }
+      }
+    }
+  },
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "command": "python3 scripts/eval_baseline.py run --eval eval/repair/v1/eval.jsonl --out eval/repair/v1/baselines/minimax-m4 --provider minimax --key-file /home/dev/code/keys/minimax --workers 20 --max-tokens 24000 --repeat-n 5",
+  "n": 218,
+  "api_failures": 0,
+  "api_failure_breakdown": {},
+  "truncated_rows": 13,
+  "finish_reasons": {
+    "stop": 205,
+    "length": 13
+  },
+  "metrics": {
+    "legal_rate": 0.9404,
+    "strict_apply_rate": 0.8899,
+    "behavior_pass_rate": 0.2523,
+    "test_pass_rate": 0.2523,
+    "gold_match_rate": 0.4495,
+    "vacuous_rate": 0.3899
+  },
+  "metrics_excluding_api_failures": {
+    "legal_rate": 0.9404,
+    "strict_apply_rate": 0.8899,
+    "behavior_pass_rate": 0.2523,
+    "test_pass_rate": 0.2523,
+    "gold_match_rate": 0.4495,
+    "vacuous_rate": 0.3899
+  },
+  "slices": {
+    "by_repo": {
+      "aura-agents": {
+        "n": 7,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 0.8571,
+        "behavior_pass_rate": 0.1429,
+        "test_pass_rate": 0.1429,
+        "gold_match_rate": 0.5714,
+        "vacuous_rate": 0.4286
+      },
+      "aura-arena": {
+        "n": 5,
+        "api_failures": 0,
+        "legal_rate": 0.8,
+        "strict_apply_rate": 0.8,
+        "behavior_pass_rate": 0.2,
+        "test_pass_rate": 0.2,
+        "gold_match_rate": 0.4,
+        "vacuous_rate": 0.2
+      },
+      "aura-coder": {
+        "n": 1,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 0.0,
+        "test_pass_rate": 0.0,
+        "gold_match_rate": 0.0,
+        "vacuous_rate": 0.0
+      },
+      "aura-eac": {
+        "n": 23,
+        "api_failures": 0,
+        "legal_rate": 0.9565,
+        "strict_apply_rate": 0.9565,
+        "behavior_pass_rate": 0.2174,
+        "test_pass_rate": 0.2174,
+        "gold_match_rate": 0.5217,
+        "vacuous_rate": 0.6522
+      },
+      "aura-evolve": {
+        "n": 8,
+        "api_failures": 0,
+        "legal_rate": 0.875,
+        "strict_apply_rate": 0.875,
+        "behavior_pass_rate": 0.125,
+        "test_pass_rate": 0.125,
+        "gold_match_rate": 0.5,
+        "vacuous_rate": 0.5
+      },
+      "aura-film": {
+        "n": 4,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 0.5,
+        "test_pass_rate": 0.5,
+        "gold_match_rate": 0.5,
+        "vacuous_rate": 0.0
+      },
+      "aura-fx": {
+        "n": 23,
+        "api_failures": 0,
+        "legal_rate": 0.913,
+        "strict_apply_rate": 0.913,
+        "behavior_pass_rate": 0.1739,
+        "test_pass_rate": 0.1739,
+        "gold_match_rate": 0.4783,
+        "vacuous_rate": 0.3913
+      },
+      "aura-harness": {
+        "n": 3,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 0.3333,
+        "behavior_pass_rate": 0.0,
+        "test_pass_rate": 0.0,
+        "gold_match_rate": 0.3333,
+        "vacuous_rate": 0.3333
+      },
+      "aura-insight": {
+        "n": 1,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 1.0,
+        "test_pass_rate": 1.0,
+        "gold_match_rate": 1.0,
+        "vacuous_rate": 0.0
+      },
+      "aura-kernel-sink": {
+        "n": 1,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 0.0,
+        "behavior_pass_rate": 0.0,
+        "test_pass_rate": 0.0,
+        "gold_match_rate": 0.0,
+        "vacuous_rate": 0.0
+      },
+      "aura-loading-prototype": {
+        "n": 6,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 0.3333,
+        "test_pass_rate": 0.3333,
+        "gold_match_rate": 0.5,
+        "vacuous_rate": 0.6667
+      },
+      "aura-pad": {
+        "n": 17,
+        "api_failures": 0,
+        "legal_rate": 0.9412,
+        "strict_apply_rate": 0.9412,
+        "behavior_pass_rate": 0.4118,
+        "test_pass_rate": 0.4118,
+        "gold_match_rate": 0.4706,
+        "vacuous_rate": 0.3529
+      },
+      "aura-perf": {
+        "n": 9,
+        "api_failures": 0,
+        "legal_rate": 0.8889,
+        "strict_apply_rate": 0.7778,
+        "behavior_pass_rate": 0.3333,
+        "test_pass_rate": 0.3333,
+        "gold_match_rate": 0.3333,
+        "vacuous_rate": 0.0
+      },
+      "aura-pg": {
+        "n": 7,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 0.2857,
+        "test_pass_rate": 0.2857,
+        "gold_match_rate": 0.5714,
+        "vacuous_rate": 0.4286
+      },
+      "aura-quant": {
+        "n": 23,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 0.3043,
+        "test_pass_rate": 0.3043,
+        "gold_match_rate": 0.5217,
+        "vacuous_rate": 0.3478
+      },
+      "aura-redis": {
+        "n": 2,
+        "api_failures": 0,
+        "legal_rate": 0.5,
+        "strict_apply_rate": 0.0,
+        "behavior_pass_rate": 0.0,
+        "test_pass_rate": 0.0,
+        "gold_match_rate": 0.0,
+        "vacuous_rate": 0.0
+      },
+      "aura-rl-sutton": {
+        "n": 2,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 1.0,
+        "behavior_pass_rate": 0.0,
+        "test_pass_rate": 0.0,
+        "gold_match_rate": 0.0,
+        "vacuous_rate": 1.0
+      },
+      "aura-rocks": {
+        "n": 2,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 0.5,
+        "behavior_pass_rate": 0.0,
+        "test_pass_rate": 0.0,
+        "gold_match_rate": 0.0,
+        "vacuous_rate": 0.0
+      },
+      "aura-rogue": {
+        "n": 6,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 0.8333,
+        "behavior_pass_rate": 0.1667,
+        "test_pass_rate": 0.1667,
+        "gold_match_rate": 0.3333,
+        "vacuous_rate": 0.3333
+      },
+      "aura-runner": {
+        "n": 22,
+        "api_failures": 0,
+        "legal_rate": 0.9091,
+        "strict_apply_rate": 0.8636,
+        "behavior_pass_rate": 0.2273,
+        "test_pass_rate": 0.2273,
+        "gold_match_rate": 0.3182,
+        "vacuous_rate": 0.2273
+      },
+      "aura-tetris": {
+        "n": 23,
+        "api_failures": 0,
+        "legal_rate": 0.8696,
+        "strict_apply_rate": 0.8696,
+        "behavior_pass_rate": 0.2609,
+        "test_pass_rate": 0.2609,
+        "gold_match_rate": 0.6522,
+        "vacuous_rate": 0.5652
+      },
+      "aura-type-pet": {
+        "n": 23,
+        "api_failures": 0,
+        "legal_rate": 1.0,
+        "strict_apply_rate": 0.913,
+        "behavior_pass_rate": 0.3043,
+        "test_pass_rate": 0.3043,
+        "gold_match_rate": 0.3043,
+        "vacuous_rate": 0.3913
+      }
+    },
+    "by_source": {
+      "bugfix": {
+        "n": 21,
+        "api_failures": 0,
+        "legal_rate": 0.9524,
+        "strict_apply_rate": 0.8571,
+        "behavior_pass_rate": 0.0476,
+        "test_pass_rate": 0.0476,
+        "gold_match_rate": 0.0952,
+        "vacuous_rate": 0.2857
+      },
+      "injection": {
+        "n": 197,
+        "api_failures": 0,
+        "legal_rate": 0.9391,
+        "strict_apply_rate": 0.8934,
+        "behavior_pass_rate": 0.2741,
+        "test_pass_rate": 0.2741,
+        "gold_match_rate": 0.4873,
+        "vacuous_rate": 0.401
+      }
+    }
+  },
+  "repeat_subset": {
+    "n": 5,
+    "ids": [
+      "repair-0b74e8942df998",
+      "repair-17fc4939249803",
+      "repair-2237ebe681f199",
+      "repair-239629f70a3210",
+      "repair-2d514eb6ed96b8"
+    ],
+    "differences": 5,
+    "completion_changed": 5,
+    "scoring_differences": 1,
+    "scoring_agreement": 0.8,
+    "exact_same_answers": 0,
+    "note": "repeat subset recorded on v1; ids restricted to v2"
+  },
+  "metric_definitions": {
+    "legal_rate": "share of answers that parse as a legal patch array",
+    "strict_apply_rate": "share of answers whose mutate:rebind returned #t and eval-current passed",
+    "behavior_pass_rate": "share of answers whose post-source matches gold in differential probes",
+    "test_pass_rate": "frozen repair eval has no repo test runner; equals behavior_pass_rate",
+    "gold_match_rate": "share of strict-applied answers whose normalized post-source equals gold post-source",
+    "vacuous_rate": "share of rows with answer body equal to bad_body or behavior gate no-signal"
+  },
+  "derived_from": {
+    "baseline": "eval/repair/v1/baselines/minimax-m4",
+    "v1_eval_sha256": "370838017b03bc5ea62fe92a1fd47fb6f7058daa9e5915968a32e9b1d039e010",
+    "v1_summary_sha256": "28cbf75b78a2b6a298f040491851da729abe56557d706454aa6ee2aeb45bfc88",
+    "method": "filtered existing v1 per-row results to eval v2 ids; metrics/slices recomputed; no API rerun",
+    "excluded_from_v1": [
+      "repair-179d1e42f7d64b",
+      "repair-d4bf454669e681"
+    ]
+  }
+}

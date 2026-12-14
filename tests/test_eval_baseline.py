@@ -93,3 +93,38 @@ class BaselineOffline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class V2BaselineSubset(unittest.TestCase):
+    def test_committed_v2_baselines_if_present(self):
+        v2 = ROOT / "eval" / "repair" / "v2"
+        if not (v2 / "eval.jsonl").is_file():
+            self.skipTest("v2 eval not built yet")
+        v2_ids = [json.loads(l)["id"] for l in (v2 / "eval.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        man = json.loads((v2 / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(v2_ids), 218)
+        for name in ("minimax-m4", "deepseek-flash"):
+            d = v2 / "baselines" / name
+            sp, rp = d / "summary.json", d / "rows.jsonl"
+            if not sp.is_file():
+                continue
+            s = json.loads(sp.read_text(encoding="utf-8"))
+            rows = [json.loads(l) for l in rp.read_text(encoding="utf-8").splitlines() if l.strip()]
+            self.assertEqual([r["id"] for r in rows], v2_ids)
+            self.assertEqual(s["n"], 218)
+            self.assertEqual(s["eval"]["version"], "v2")
+            self.assertEqual(s["eval"]["sha256"], man["manifest"]["eval_sha256"])
+            self.assertEqual(s["derived_from"]["excluded_from_v1"],
+                             ["repair-179d1e42f7d64b", "repair-d4bf454669e681"])
+            def rate(k):
+                return round(sum(1 for r in rows if r.get(k)) / len(rows), 4)
+            self.assertEqual(s["metrics"]["legal_rate"], rate("legal"))
+            self.assertEqual(s["metrics"]["strict_apply_rate"], rate("apply_ok"))
+            self.assertEqual(s["metrics"]["behavior_pass_rate"], rate("behavior_pass"))
+            self.assertEqual(s["metrics"]["gold_match_rate"], rate("gold_match"))
+            self.assertEqual(s["metrics"]["vacuous_rate"], rate("vacuous"))
+            self.assertEqual(s["api_failures"], sum(bool(r.get("api_error")) for r in rows))
+            # v1 results preserved unchanged
+            v1s = ROOT / "eval" / "repair" / "v1" / "baselines" / name / "summary.json"
+            self.assertTrue(v1s.is_file())
+            self.assertEqual(json.loads(v1s.read_text(encoding="utf-8"))["n"], 220)
