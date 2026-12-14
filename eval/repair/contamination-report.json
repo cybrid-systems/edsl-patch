@@ -1,0 +1,216 @@
+{
+  "why": "post-freeze training data (m4-r28, commit f270e74) included two v1 eval target defines in its training contexts/attempts",
+  "frozen_v1": "eval/repair/v1/eval.jsonl",
+  "frozen_v1_sha256": "370838017b03bc5ea62fe92a1fd47fb6f7058daa9e5915968a32e9b1d039e010",
+  "frozen_v1_unchanged": true,
+  "new_version": "v2",
+  "new_eval_sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca",
+  "excluded_rows": [
+    {
+      "id": "repair-179d1e42f7d64b",
+      "repo": "aura-runner",
+      "name": "coin-attempt",
+      "source_type": "injection",
+      "keys": [
+        [
+          "coin-attempt",
+          "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+        ],
+        [
+          "coin-attempt",
+          "(lambda (state mood knob) (cond ((= knob 1) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+        ]
+      ],
+      "training_hits": [
+        {
+          "file": "data/synth/m4-r28/accepted.jsonl",
+          "line": 43,
+          "id": "syn-locate-36fc9ae08bc3",
+          "meta_name": "coin-attempt",
+          "task": "locate",
+          "keys": [
+            [
+              "coin-attempt",
+              "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/accepted.jsonl",
+          "line": 44,
+          "id": "syn-deps-f0f987e686bc",
+          "meta_name": "coin-attempt",
+          "task": "deps",
+          "keys": [
+            [
+              "coin-attempt",
+              "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/accepted.jsonl",
+          "line": 45,
+          "id": "syn-fill-524fefe012e2",
+          "meta_name": "coin-attempt",
+          "task": "fill",
+          "keys": [
+            [
+              "coin-attempt",
+              "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/attempts.jsonl",
+          "line": 52,
+          "id": "syn-locate-36fc9ae08bc3",
+          "meta_name": "coin-attempt",
+          "task": "locate",
+          "keys": [
+            [
+              "coin-attempt",
+              "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/attempts.jsonl",
+          "line": 53,
+          "id": "syn-deps-f0f987e686bc",
+          "meta_name": "coin-attempt",
+          "task": "deps",
+          "keys": [
+            [
+              "coin-attempt",
+              "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/attempts.jsonl",
+          "line": 54,
+          "id": "syn-fill-524fefe012e2",
+          "meta_name": "coin-attempt",
+          "task": "fill",
+          "keys": [
+            [
+              "coin-attempt",
+              "(lambda (state mood knob) (cond ((= knob 0) (coin-try-weights state mood)) ((= knob 1) (coin-try-scalar state mood \"mix\" COIN-MIX-LO COIN-MIX-HI)) ((= knob 2) (coin-try-scalar state mood \"density\" COIN-DENS-LO COIN-DENS-HI)) (else (coin-try-scalar state mood \"arc\" COIN-ARC-LO COIN-ARC-HI))))"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "repair-d4bf454669e681",
+      "repo": "aura-pad",
+      "name": "pad:tx-tie-text!",
+      "source_type": "injection",
+      "keys": [
+        [
+          "pad:tx-tie-text!",
+          "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list -1 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+        ],
+        [
+          "pad:tx-tie-text!",
+          "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list 0 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+        ]
+      ],
+      "training_hits": [
+        {
+          "file": "data/synth/m4-r28/accepted.jsonl",
+          "line": 32,
+          "id": "syn-locate-22cd3538f1b0",
+          "meta_name": "pad:tx-tie-text!",
+          "task": "locate",
+          "keys": [
+            [
+              "pad:tx-tie-text!",
+              "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list -1 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/accepted.jsonl",
+          "line": 33,
+          "id": "syn-deps-9670160dcf53",
+          "meta_name": "pad:tx-tie-text!",
+          "task": "deps",
+          "keys": [
+            [
+              "pad:tx-tie-text!",
+              "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list -1 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/attempts.jsonl",
+          "line": 40,
+          "id": "syn-locate-22cd3538f1b0",
+          "meta_name": "pad:tx-tie-text!",
+          "task": "locate",
+          "keys": [
+            [
+              "pad:tx-tie-text!",
+              "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list -1 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/attempts.jsonl",
+          "line": 41,
+          "id": "syn-deps-9670160dcf53",
+          "meta_name": "pad:tx-tie-text!",
+          "task": "deps",
+          "keys": [
+            [
+              "pad:tx-tie-text!",
+              "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list -1 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+            ]
+          ]
+        },
+        {
+          "file": "data/synth/m4-r28/attempts.jsonl",
+          "line": 42,
+          "id": "syn-fill-3478359650bf",
+          "meta_name": "pad:tx-tie-text!",
+          "task": "fill",
+          "keys": [
+            [
+              "pad:tx-tie-text!",
+              "(lambda (text) (let ((parts (pad:tx-two-parts text))) (if (not (pair? parts)) (list -1 -1) (let ((host (pad:tx-world-race! (car parts) (cadr parts)))) (if (and (pad:tx-num-pair? host) (= (car host) (cadr host)) (>= (car host) 0)) (begin (pad:tx-show! (string-append \"TIE score=\" (number->string (car host)))) (if (string? (try *pl-say* (catch (e) #f))) (set! *pl-say* \"neither is better\") 0) host) host)))))"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "training_key_count_now": 7364,
+  "training_hit_count": 11,
+  "auxiliary_overlap": {
+    "repair_rounds": {
+      "repair-bugfix-r1": {
+        "attempts": 4,
+        "attempts_with_eval_overlap": 0
+      },
+      "repair-r1": {
+        "attempts": 60,
+        "attempts_with_eval_overlap": 0
+      },
+      "repair-r2": {
+        "attempts": 408,
+        "attempts_with_eval_overlap": 0
+      },
+      "repair-r3": {
+        "attempts": 168,
+        "attempts_with_eval_overlap": 0
+      }
+    },
+    "dpo": {
+      "pairs": 304,
+      "pairs_with_eval_overlap": 0
+    }
+  },
+  "future_exclusion": "scripts/synth.py build_pool now filters every candidate whose target or context contains any define key from eval/repair/*/eval.jsonl"
+}

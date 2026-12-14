@@ -1,0 +1,395 @@
+{
+  "version": "v2",
+  "frozen": true,
+  "created": "2026-12-14T20:56:30+0800",
+  "command": "python3 scripts/eval_repair.py derive eval/repair/v1 --out eval/repair/v2",
+  "files": {
+    "eval.jsonl": {
+      "bytes": 815823,
+      "rows": 218,
+      "sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca"
+    },
+    "dedup-report.json": {
+      "sha256": "fb050f980c9882cd62f68b52c9c1f9a9892aa44d7dcf7ea638c16ee06e0da6b4"
+    }
+  },
+  "manifest": {
+    "version": "v2",
+    "eval": "eval.jsonl",
+    "count": 218,
+    "eval_sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca",
+    "source_repos": [
+      "aura-agents",
+      "aura-arena",
+      "aura-coder",
+      "aura-eac",
+      "aura-evolve",
+      "aura-film",
+      "aura-fx",
+      "aura-harness",
+      "aura-insight",
+      "aura-kernel-sink",
+      "aura-loading-prototype",
+      "aura-pad",
+      "aura-perf",
+      "aura-pg",
+      "aura-quant",
+      "aura-redis",
+      "aura-rl-sutton",
+      "aura-rocks",
+      "aura-rogue",
+      "aura-runner",
+      "aura-tetris",
+      "aura-type-pet"
+    ],
+    "by_source": {
+      "bugfix": 21,
+      "injection": 197
+    },
+    "by_repo": {
+      "aura-runner": 22,
+      "aura-type-pet": 23,
+      "aura-perf": 9,
+      "aura-coder": 1,
+      "aura-pad": 17,
+      "aura-rl-sutton": 2,
+      "aura-rocks": 2,
+      "aura-redis": 2,
+      "aura-loading-prototype": 6,
+      "aura-harness": 3,
+      "aura-tetris": 23,
+      "aura-fx": 23,
+      "aura-quant": 23,
+      "aura-film": 4,
+      "aura-eac": 23,
+      "aura-rogue": 6,
+      "aura-pg": 7,
+      "aura-arena": 5,
+      "aura-evolve": 8,
+      "aura-insight": 1,
+      "aura-agents": 7,
+      "aura-kernel-sink": 1
+    },
+    "by_injection": {
+      "boundary": 35,
+      "bool": 42,
+      "drop_call": 68,
+      "arithmetic": 50,
+      "comparison": 2
+    },
+    "training": {
+      "pairs": 7364,
+      "synth_files": 12946,
+      "pipeline_train_files": 122,
+      "raw_files": 1342
+    },
+    "training_key_count": 7364,
+    "dedup": {
+      "rule": "(define name, whitespace/comment-normalized lambda body) of eval target gold+bad bodies vs all defines touched by synth accepted+attempts, pipeline train, data/raw; zero intersection",
+      "training_intersection": 0,
+      "internal": {
+        "input_rows": 220,
+        "excluded_contaminated": 2,
+        "kept": 218,
+        "internal_dups": 0
+      }
+    },
+    "leak_check": {
+      "method": "template regex + gold-only string/number/symbol check",
+      "violations": 0
+    },
+    "manual_review": {
+      "n_reviewed": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "method": "seeded random sample (seed 95) of frozen eval rows; each row checked for symptom-only intent, no gold identifiers/literals, and gold patch fixing the reported probe difference",
+      "items": [
+        {
+          "id": "repair-dcc6ac9a3cd5aa",
+          "repo": "aura-runner",
+          "source_type": "injection",
+          "name": "resonance-has-tags?",
+          "commit": null,
+          "injection_type": "bool",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-a41797093d50f2",
+          "repo": "aura-pad",
+          "source_type": "injection",
+          "name": "pad:vi-report!",
+          "commit": null,
+          "injection_type": "bool",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-058b6c62779f02",
+          "repo": "aura-runner",
+          "source_type": "injection",
+          "name": "race-label",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-462d8eafeb40cc",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "P-dispatch-class",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-aa6406a78f516f",
+          "repo": "aura-runner",
+          "source_type": "bugfix",
+          "name": "rules-msg",
+          "commit": "74e9f837e21932eb85b4e874489602d14e6a4692",
+          "injection_type": null,
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-790ff2ff8c97df",
+          "repo": "aura-pad",
+          "source_type": "bugfix",
+          "name": "pad:tx-score-show!",
+          "commit": "4c1397119ec308211074efac8889760157eea87f",
+          "injection_type": null,
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-ff1b8c35a8b5ed",
+          "repo": "aura-tetris",
+          "source_type": "injection",
+          "name": "duel-gravity!",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-4dc5dddb733f28",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "arith",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-378ccb1c8fd46b",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "alloc!",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-2fad2914403d61",
+          "repo": "aura-evolve",
+          "source_type": "injection",
+          "name": "ql-body",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-7dbc693f507454",
+          "repo": "aura-type-pet",
+          "source_type": "injection",
+          "name": "evo:speed-bounds",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-1e5d4a4208e557",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "P-frame-areas",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-a3eaadb25a5988",
+          "repo": "aura-runner",
+          "source_type": "bugfix",
+          "name": "poll-llm!",
+          "commit": "74e9f837e21932eb85b4e874489602d14e6a4692",
+          "injection_type": null,
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-73331dcdb306b4",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "P-extent",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-599cf1e1bf0a6d",
+          "repo": "aura-fx",
+          "source_type": "injection",
+          "name": "fmt3",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-cca7c67eac8288",
+          "repo": "aura-tetris",
+          "source_type": "injection",
+          "name": "fill-seq!",
+          "commit": null,
+          "injection_type": "boundary",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-f30887e84a0261",
+          "repo": "aura-type-pet",
+          "source_type": "injection",
+          "name": "game:boss-sticker!",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-fe000a3fd5287e",
+          "repo": "aura-arena",
+          "source_type": "injection",
+          "name": "ar:sim",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-0304689e707a7a",
+          "repo": "aura-runner",
+          "source_type": "injection",
+          "name": "music-degs",
+          "commit": null,
+          "injection_type": "bool",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-a9ebd88b73767a",
+          "repo": "aura-type-pet",
+          "source_type": "injection",
+          "name": "game:weighted-pick",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        }
+      ]
+    },
+    "host": {
+      "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+      "bin_sha256": "13164904b1e146988353ae8327dad3ceb290c761b3d93c82a69e8663f5791e7f",
+      "launcher_sha256": "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302",
+      "rt_tree_sha256": "aee2b87bc18b17c18c8fbb2a8aa350c9d0dd84a06a4109872d861c83d6385b82",
+      "asset": "aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+      "asset_sha256": "a02b3237f64d3bb68d77d03448d8e7ea86173fec38af23712829e058ac6734cd",
+      "asset_url": "https://github.com/cybrid-systems/aura/releases/download/nightly/aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+      "platform": "linux-arm64",
+      "selftest": {
+        "ok": true,
+        "cases": {
+          "accepts-plain-rebind": {
+            "want": true,
+            "got": true
+          },
+          "rejects-unbound-call": {
+            "want": false,
+            "got": false
+          },
+          "rejects-arity-mismatch": {
+            "want": false,
+            "got": false
+          }
+        }
+      }
+    },
+    "old_eval_relation": {
+      "old_eval": "data/pipeline/host-588e2fde8-identity/eval.jsonl",
+      "parent_eval": "eval/repair/v1/eval.jsonl",
+      "parent_version": "v1",
+      "status": "v1 retained unchanged; v2 removes the two defines that appeared in m4-r28 training data; #96 baselines are measured on the frozen v1 220-task set per issue instruction"
+    },
+    "excluded_for_training_contamination": [
+      {
+        "id": "repair-179d1e42f7d64b",
+        "repo": "aura-runner",
+        "name": "coin-attempt"
+      },
+      {
+        "id": "repair-d4bf454669e681",
+        "repo": "aura-pad",
+        "name": "pad:tx-tie-text!"
+      }
+    ]
+  }
+}

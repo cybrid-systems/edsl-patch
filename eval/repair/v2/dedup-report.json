@@ -1,0 +1,81 @@
+{
+  "version": "v2",
+  "eval_sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca",
+  "parent_version": "v1",
+  "parent_eval_sha256": "370838017b03bc5ea62fe92a1fd47fb6f7058daa9e5915968a32e9b1d039e010",
+  "count": 218,
+  "training_key_count": 7364,
+  "intersection": 0,
+  "internal_dups": 0,
+  "excluded_for_training_contamination": [
+    {
+      "id": "repair-179d1e42f7d64b",
+      "repo": "aura-runner",
+      "name": "coin-attempt"
+    },
+    {
+      "id": "repair-d4bf454669e681",
+      "repo": "aura-pad",
+      "name": "pad:tx-tie-text!"
+    }
+  ],
+  "by_repo": {
+    "aura-runner": 22,
+    "aura-type-pet": 23,
+    "aura-perf": 9,
+    "aura-coder": 1,
+    "aura-pad": 17,
+    "aura-rl-sutton": 2,
+    "aura-rocks": 2,
+    "aura-redis": 2,
+    "aura-loading-prototype": 6,
+    "aura-harness": 3,
+    "aura-tetris": 23,
+    "aura-fx": 23,
+    "aura-quant": 23,
+    "aura-film": 4,
+    "aura-eac": 23,
+    "aura-rogue": 6,
+    "aura-pg": 7,
+    "aura-arena": 5,
+    "aura-evolve": 8,
+    "aura-insight": 1,
+    "aura-agents": 7,
+    "aura-kernel-sink": 1
+  },
+  "by_source": {
+    "bugfix": 21,
+    "injection": 197
+  },
+  "by_injection": {
+    "boundary": 35,
+    "bool": 42,
+    "drop_call": 68,
+    "arithmetic": 50,
+    "comparison": 2
+  },
+  "auxiliary_overlap": {
+    "repair_rounds": {
+      "repair-bugfix-r1": {
+        "attempts": 4,
+        "attempts_with_eval_overlap": 0
+      },
+      "repair-r1": {
+        "attempts": 60,
+        "attempts_with_eval_overlap": 0
+      },
+      "repair-r2": {
+        "attempts": 408,
+        "attempts_with_eval_overlap": 0
+      },
+      "repair-r3": {
+        "attempts": 168,
+        "attempts_with_eval_overlap": 0
+      }
+    },
+    "dpo": {
+      "pairs": 304,
+      "pairs_with_eval_overlap": 0
+    }
+  }
+}

@@ -56,11 +56,26 @@ class EvalRepairOffline(unittest.TestCase):
             self.assertEqual(rep["internal_dups"], 1)
 
     def test_frozen_dataset_check_if_present(self):
-        p = ROOT / "eval" / "repair" / "v1" / "eval.jsonl"
-        if not p.is_file():
+        v1 = ROOT / "eval" / "repair" / "v1" / "eval.jsonl"
+        v2 = ROOT / "eval" / "repair" / "v2" / "eval.jsonl"
+        if not v1.is_file():
             self.skipTest("frozen eval not built yet")
-        rc = eval_repair.main(["check", str(p)])
-        self.assertEqual(rc, 0)
+        # v1 stays frozen unchanged; post-freeze m4-r28 training contamination is reported honestly.
+        r1 = eval_repair.check_dataset(v1)
+        report_path = ROOT / "eval" / "repair" / "contamination-report.json"
+        if v2.is_file():
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            excluded = {x["id"] for x in report["excluded_rows"]}
+            self.assertEqual(excluded, {"repair-179d1e42f7d64b", "repair-d4bf454669e681"})
+            self.assertFalse(r1["ok"])
+            self.assertTrue(all(any(e.startswith(i) for e in r1["errors"]) for i in excluded))
+            r2 = eval_repair.check_dataset(v2)
+            self.assertTrue(r2["ok"], r2["errors"])
+            p = v2
+        else:
+            rc = eval_repair.main(["check", str(v1)])
+            self.assertEqual(rc, 0)
+            p = v1
         rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
         self.assertGreaterEqual(len(rows), 200)
         self.assertGreaterEqual(len({r["meta"]["repo"] for r in rows}), 4)
@@ -73,6 +88,26 @@ class EvalRepairOffline(unittest.TestCase):
             self.assertTrue(r["verify"]["behavior_diff"])
             self.assertEqual(eval_repair.intent_leaks(
                 r["input"]["intent"], r["meta"]["gold_body"], r["meta"]["bad_body"]), [])
+
+    def test_synth_excludes_frozen_eval_defines(self):
+        import synth
+
+        keys = synth.frozen_eval_keys()
+        self.assertGreater(len(keys), 100)
+        v2 = ROOT / "eval" / "repair" / "v2" / "eval.jsonl"
+        if not v2.is_file():
+            self.skipTest("v2 eval not built yet")
+        row = json.loads(v2.read_text(encoding="utf-8").splitlines()[0])
+        m = row["meta"]
+        cand = {"name": m["name"], "body": m["gold_body"],
+                "source": f"(define {m['name']} {m['gold_body']})\n"}
+        self.assertTrue(synth.candidate_eval_overlap(cand, keys))
+        helper = {"name": "other", "body": "(lambda (x) x)",
+                  "source": f"(define {m['name']} {m['gold_body']})\n(define (other x) x)\n"}
+        self.assertTrue(synth.candidate_eval_overlap(helper, keys))
+        safe = {"name": "unrelated-xyz", "body": "(lambda (x) (+ x 1))",
+                "source": "(define unrelated-xyz (lambda (x) (+ x 1)))\n"}
+        self.assertFalse(synth.candidate_eval_overlap(safe, keys))
 
 
 def aura_available() -> bool:

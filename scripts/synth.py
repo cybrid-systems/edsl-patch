@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from apply import apply_patch, apply_succeeded, run_aura_program  # noqa: E402
 from edsl_patch import ILLEGAL_HINTS, SYSTEM_CONTRACT, PatchError, validate_patch  # noqa: E402
 from export_sft import dedupe_context  # noqa: E402
-from parse_aura import bodies_equivalent, code_symbols, lambda_param_form, lambda_params, patch_for  # noqa: E402
+from parse_aura import bodies_equivalent, code_symbols, extract_defines, lambda_param_form, lambda_params, patch_for, strip_comments  # noqa: E402
 from pipeline.intent import load_minimax  # noqa: E402
 from pipeline.baseline import load_endpoint  # noqa: E402
 from pipeline.context import RepoIndex, build_context  # noqa: E402
@@ -654,6 +654,55 @@ def scrub_rows(results: list[dict]) -> tuple[list[dict], int]:
     return out, dropped
 
 
+def _norm_define_body(body: str) -> str:
+    return " ".join(strip_comments(body).split())
+
+
+def frozen_eval_keys() -> set[tuple[str, str]]:
+    """All target define keys (name + normalized body) from frozen eval/repair/*/eval.jsonl."""
+    root = Path(__file__).resolve().parents[1] / "eval" / "repair"
+    keys: set[tuple[str, str]] = set()
+    for p in sorted(root.glob("*/eval.jsonl")):
+        try:
+            lines = p.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            m = r.get("meta") or {}
+            if m.get("name") and m.get("gold_body"):
+                keys.add((str(m["name"]), _norm_define_body(str(m["gold_body"]))))
+            if m.get("name") and m.get("bad_body"):
+                keys.add((str(m["name"]), _norm_define_body(str(m["bad_body"]))))
+            for t in r.get("target") or []:
+                if isinstance(t, dict) and t.get("name") and t.get("body"):
+                    keys.add((str(t["name"]), _norm_define_body(str(t["body"]))))
+    return keys
+
+
+def candidate_eval_overlap(c: dict, keys: set[tuple[str, str]]) -> bool:
+    """True when any target or context define of the candidate matches a frozen eval define."""
+    if not keys:
+        return False
+    name = c.get("name")
+    if name and c.get("body") and (str(name), _norm_define_body(str(c["body"]))) in keys:
+        return True
+    if name and c.get("bad_body") and (str(name), _norm_define_body(str(c["bad_body"]))) in keys:
+        return True
+    for field in ("source", "gold_source"):
+        src = c.get(field)
+        if isinstance(src, str):
+            for n, b in extract_defines(src).items():
+                if (n, _norm_define_body(b)) in keys:
+                    return True
+    return False
+
+
 def cand_key(c: dict) -> str:
     return c["name"] + "\0" + " ".join(c["body"].split())
 
@@ -829,6 +878,15 @@ def build_pool(args, workers: int):
             continue
         seen.add(k)
         uniq.append(c)
+    ek = frozen_eval_keys()
+    if ek:
+        kept = []
+        for c in uniq:
+            if candidate_eval_overlap(c, ek):
+                dedup["eval"] = dedup.get("eval", 0) + 1
+                continue
+            kept.append(c)
+        uniq = kept
     n_pool = len(uniq)
     # Stable order before the seeded shuffle: repo_candidates fills its list from worker threads.
     uniq.sort(key=lambda c: (str(c.get("origin")), c["name"]))

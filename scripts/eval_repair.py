@@ -901,51 +901,41 @@ def build(out_dir: Path, repos: list[tuple[str, Path]], n: int, per_repo: int, w
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
                                            encoding="utf-8")
-    (out_dir / "README.md").write_text(
-        "# Frozen real-repair eval v1 (#95)\n\n"
-        f"- rows: {len(final)}, sha256 `{eval_sha}`\n"
-        f"- repos: {', '.join(report['source_repos'])}\n"
-        f"- sources: {report['by_source']}\n"
-        f"- host: Aura `{host.aura_sha[:12]}` ({report['host']['platform']})\n"
-        f"- training define-key intersection: {len(inter)}\n\n"
-        "Rows: bad/before context + symptom-only intent + gold rebind patch + strict-apply/differential probe judge.\n"
-        "The older 13-row eval at `data/pipeline/host-588e2fde8-identity/eval.jsonl` is retained, not overwritten;\n"
-        "it is superseded for repair measurement by this frozen set.\n",
-        encoding="utf-8")
+    readme_lines = [
+        "# Frozen real-repair eval v1 (#95)",
+        "",
+        f"- rows: {len(final)}, sha256 `{eval_sha}`",
+        f"- repos: {', '.join(report['source_repos'])}",
+        f"- sources: {report['by_source']}",
+        f"- host: Aura `{host.aura_sha[:12]}` ({report['host']['platform']})",
+        f"- training define-key intersection: {len(inter)}",
+        "",
+        "Rows: bad/before context + symptom-only intent + gold rebind patch + strict-apply/differential probe judge.",
+        "The older 13-row eval at `data/pipeline/host-588e2fde8-identity/eval.jsonl` is retained, not overwritten;",
+        "it is superseded for repair measurement by this frozen set.",
+    ]
+    (out_dir / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")
     return manifest
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build")
-    b.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    b.add_argument("--n", type=int, default=220)
-    b.add_argument("--per-repo", type=int, default=60)
-    b.add_argument("--workers", type=int, default=4)
-    b.add_argument("--seed", type=int, default=94)
-    b.add_argument("--repo", action="append", default=[], help="name=path (override default repos)")
-    b.add_argument("--manual-review", type=Path, default=None)
-    b.add_argument("--min-count", type=int, default=200)
-    v = sub.add_parser("check")
-    v.add_argument("path", type=Path, default=DEFAULT_OUT / "eval.jsonl", nargs="?")
-    v.add_argument("--train-root", type=Path, default=ROOT)
-    a = ap.parse_args(argv)
-    if a.cmd == "build":
-        repos = DEFAULT_REPOS
-        if a.repo:
-            repos = []
-            for spec in a.repo:
-                name, _, path = spec.partition("=")
-                repos.append((name, Path(path)))
-        mr = json.loads(a.manual_review.read_text(encoding="utf-8")) if a.manual_review else None
-        man = build(a.out, repos, a.n, a.per_repo, a.workers, a.seed, manual_review=mr,
-                    min_count=a.min_count)
-        print(json.dumps(man["manifest"], indent=2, ensure_ascii=False))
-        return 0
-    # check: frozen dataset invariants
-    rows = [json.loads(l) for l in a.path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    keys, _ = training_keys(a.train_root)
+def eval_keys_from_rows(rows: list[dict]) -> set[tuple[str, str]]:
+    keys: set[tuple[str, str]] = set()
+    for r in rows:
+        m = r.get("meta") or {}
+        if m.get("name") and m.get("gold_body"):
+            keys.add(body_key(m["name"], m["gold_body"]))
+        if m.get("name") and m.get("bad_body"):
+            keys.add(body_key(m["name"], m["bad_body"]))
+        for t in r.get("target") or []:
+            if isinstance(t, dict) and t.get("name") and t.get("body"):
+                keys.add(body_key(t["name"], t["body"]))
+    return keys
+
+
+def check_dataset(path: Path, train_root: Path = ROOT) -> dict:
+    """Strict invariant check for one frozen eval file (no relaxed assertions)."""
+    rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    keys, _ = training_keys(train_root)
     errs = []
     if len(rows) < 200:
         errs.append(f"count {len(rows)} < 200")
@@ -968,9 +958,318 @@ def main(argv: list[str] | None = None) -> int:
         if allk & seen:
             errs.append(f"{r['id']} internal-dup")
         seen |= allk
-    print(json.dumps({"rows": len(rows), "repos": sorted(repos), "errors": errs[:20],
-                      "ok": not errs}, ensure_ascii=False))
-    return 0 if not errs else 1
+    return {"rows": len(rows), "repos": sorted(repos), "errors": errs[:20], "ok": not errs}
+
+
+def _training_hits(target_keys: set[tuple[str, str]], root: Path = ROOT) -> list[dict]:
+    names = {n for n, _ in target_keys}
+    hits: list[dict] = []
+    files = []
+    for d in sorted((root / "data" / "synth").glob("*")):
+        if d.is_dir() and d.name != "rejudge":
+            files += sorted(d.glob("accepted*.jsonl")) + sorted(d.glob("attempts*.jsonl"))
+    files += sorted((root / "data" / "pipeline").glob("*/train.jsonl"))
+    files += sorted((root / "data" / "raw").glob("*.jsonl"))
+    for p in files:
+        if not p.is_file():
+            continue
+        try:
+            lines = p.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for i, line in enumerate(lines, 1):
+            if not any(n in line for n in names):
+                continue
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            found: set[tuple[str, str]] = set()
+            src = (r.get("input") or {}).get("source")
+            if isinstance(src, str):
+                for n, b in _defines_in(src):
+                    k = body_key(n, b)
+                    if k in target_keys:
+                        found.add(k)
+            m = r.get("meta") or {}
+            for field in ("gold_body", "old_body", "bad_body"):
+                if m.get("name") and m.get(field):
+                    k = body_key(str(m["name"]), str(m[field]))
+                    if k in target_keys:
+                        found.add(k)
+            for t in r.get("target") or []:
+                if isinstance(t, dict) and t.get("name") and t.get("body"):
+                    k = body_key(str(t["name"]), str(t["body"]))
+                    if k in target_keys:
+                        found.add(k)
+            if found:
+                hits.append({"file": str(p.relative_to(root)), "line": i, "id": r.get("id"),
+                             "meta_name": m.get("name"), "task": (m.get("synth_task") or r.get("task")),
+                             "keys": [list(k) for k in sorted(found)]})
+    return hits
+
+
+def auxiliary_overlap(eval_keys: set[tuple[str, str]], root: Path = ROOT) -> dict:
+    """Overlap of committed repair rounds and DPO pairs with the eval target keys."""
+    rounds: dict[str, dict] = {}
+    for d in sorted((root / "data" / "synth").glob("repair*")):
+        if not d.is_dir() or d.name.endswith(".partial"):
+            continue
+        attempts = 0
+        hits = 0
+        for p in sorted(d.glob("attempts*.jsonl")):
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                attempts += 1
+                r = json.loads(line)
+                m = r.get("meta") or {}
+                ks = set()
+                if m.get("name") and m.get("gold_body"):
+                    ks.add(body_key(m["name"], m["gold_body"]))
+                if m.get("name") and m.get("bad_body"):
+                    ks.add(body_key(m["name"], m["bad_body"]))
+                for t in r.get("target") or []:
+                    if isinstance(t, dict) and t.get("name") and t.get("body"):
+                        ks.add(body_key(t["name"], t["body"]))
+                if ks & eval_keys:
+                    hits += 1
+        rounds[d.name] = {"attempts": attempts, "attempts_with_eval_overlap": hits}
+    dpo_path = root / "data" / "pref" / "dpo-v1" / "pairs.jsonl"
+    dpo = {"pairs": 0, "pairs_with_eval_overlap": 0}
+    if dpo_path.is_file():
+        for line in dpo_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            p = json.loads(line)
+            dpo["pairs"] += 1
+            hit = False
+            for side in ("chosen", "rejected"):
+                try:
+                    arr = json.loads(p[side])
+                except Exception:  # noqa: BLE001
+                    continue
+                for st in arr:
+                    if isinstance(st, dict) and st.get("name") and st.get("body"):
+                        if body_key(st["name"], st["body"]) in eval_keys:
+                            hit = True
+            # metadata target keys (gold/bad) are recorded in source attempts, covered by pair target steps
+            if hit:
+                dpo["pairs_with_eval_overlap"] += 1
+    return {"repair_rounds": rounds, "dpo": dpo}
+
+
+def _rel_path(p: Path) -> str:
+    try:
+        return str(p.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        return str(p)
+
+
+def derive_frozen(parent_dir: Path, out_dir: Path, min_count: int = 200, validate_host: bool = True) -> dict:
+    """Freeze a new eval version by removing rows whose target define now appears in training data."""
+    if out_dir.exists() and any(out_dir.iterdir()):
+        raise SystemExit(f"eval_repair: {out_dir} is not empty; frozen versions are written once")
+    parent_rows = [json.loads(l) for l in (parent_dir / "eval.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    parent_manifest = json.loads((parent_dir / "manifest.json").read_text(encoding="utf-8"))
+    parent_sha = sha256_file(parent_dir / "eval.jsonl")
+    keys, train_stats = training_keys()
+    kept, excluded = [], []
+    for r in parent_rows:
+        m = r["meta"]
+        rk = {body_key(m["name"], m["gold_body"]), body_key(m["name"], m["bad_body"])}
+        if rk & keys:
+            excluded.append(r)
+        else:
+            kept.append(r)
+    if len(kept) < min_count:
+        raise SystemExit(f"eval_repair: only {len(kept)} clean rows after removing {len(excluded)} (<{min_count})")
+    # Internal dedup of kept target keys.
+    seen: set[tuple[str, str]] = set()
+    final = []
+    internal_dups = 0
+    for r in kept:
+        m = r["meta"]
+        ks = {body_key(m["name"], m["gold_body"]), body_key(m["name"], m["bad_body"])}
+        if ks & seen:
+            internal_dups += 1
+            continue
+        seen |= ks
+        final.append(r)
+    # Re-check schema/intents.
+    for r in final:
+        try:
+            validate_patch(r["target"])
+        except PatchError as e:
+            raise SystemExit(f"eval_repair: {r['id']} schema {e}")
+        leaks = intent_leaks(r["input"]["intent"], r["meta"]["gold_body"], r["meta"]["bad_body"])
+        if leaks:
+            raise SystemExit(f"eval_repair: {r['id']} intent leak {leaks}")
+    host = None
+    if validate_host:
+        from pipeline.host import resolve_host, selftest
+        host = resolve_host()
+        host.activate()
+        selftest(host)
+        with ThreadPoolExecutor(6) as ex:
+            checks = list(ex.map(lambda r: _validate_row(r, host), final))
+        bad = [final[i]["id"] for i, v in enumerate(checks)
+               if not (v.get("schema_ok") and v.get("context_load") and v.get("apply_ok"))]
+        if bad:
+            raise SystemExit(f"eval_repair: host validation failed for {bad[:5]}")
+    excluded_target_keys: set[tuple[str, str]] = set()
+    for r in excluded:
+        m = r["meta"]
+        excluded_target_keys |= {body_key(m["name"], m["gold_body"]), body_key(m["name"], m["bad_body"])}
+    hits = _training_hits(excluded_target_keys)
+    contam = []
+    for r in excluded:
+        m = r["meta"]
+        rk = {body_key(m["name"], m["gold_body"]), body_key(m["name"], m["bad_body"])}
+        contam.append({"id": r["id"], "repo": m["repo"], "name": m["name"], "source_type": m["source_type"],
+                       "keys": [list(k) for k in sorted(rk)],
+                       "training_hits": [h for h in hits if any(tuple(k) in rk for k in h["keys"])]})
+    version = out_dir.name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    eval_path = out_dir / "eval.jsonl"
+    if eval_path.exists():
+        raise SystemExit(f"eval_repair: {eval_path} exists")
+    with eval_path.open("x", encoding="utf-8") as fh:
+        for r in final:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    eval_sha = sha256_file(eval_path)
+    eval_keys = eval_keys_from_rows(final)
+    inter = sorted(eval_keys & keys)
+    if inter:
+        raise SystemExit(f"eval_repair: derived set still intersects training: {inter[:3]}")
+    by_source = dict(Counter(r["meta"]["source_type"] for r in final))
+    by_repo = dict(Counter(str(r["meta"]["repo"]) for r in final))
+    by_injection = dict(Counter(r["meta"].get("injection_type") for r in final if r["meta"]["source_type"] == "injection"))
+    aux = auxiliary_overlap(eval_keys)
+    dedup_report = {
+        "version": version,
+        "eval_sha256": eval_sha,
+        "parent_version": parent_manifest.get("version"),
+        "parent_eval_sha256": parent_sha,
+        "count": len(final),
+        "training_key_count": len(keys),
+        "intersection": len(inter),
+        "internal_dups": internal_dups,
+        "excluded_for_training_contamination": [{"id": c["id"], "repo": c["repo"], "name": c["name"]} for c in contam],
+        "by_repo": by_repo,
+        "by_source": by_source,
+        "by_injection": by_injection,
+        "auxiliary_overlap": aux,
+    }
+    (out_dir / "dedup-report.json").write_text(json.dumps(dedup_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    contamination = {
+        "why": "post-freeze training data (m4-r28, commit f270e74) included two v1 eval target defines in its training contexts/attempts",
+        "frozen_v1": _rel_path(parent_dir / "eval.jsonl"),
+        "frozen_v1_sha256": parent_sha,
+        "frozen_v1_unchanged": True,
+        "new_version": version,
+        "new_eval_sha256": eval_sha,
+        "excluded_rows": contam,
+        "training_key_count_now": len(keys),
+        "training_hit_count": len(hits),
+        "auxiliary_overlap": aux,
+        "future_exclusion": "scripts/synth.py build_pool now filters every candidate whose target or context contains any define key from eval/repair/*/eval.jsonl",
+    }
+    (out_dir.parent / "contamination-report.json").write_text(json.dumps(contamination, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    manifest_body = {
+        "version": version,
+        "eval": "eval.jsonl",
+        "count": len(final),
+        "eval_sha256": eval_sha,
+        "source_repos": sorted({str(r["meta"]["repo"]) for r in final}),
+        "by_source": by_source,
+        "by_repo": by_repo,
+        "by_injection": by_injection,
+        "training": train_stats,
+        "training_key_count": len(keys),
+        "dedup": {
+            "rule": "(define name, whitespace/comment-normalized lambda body) of eval target gold+bad bodies vs all defines touched by synth accepted+attempts, pipeline train, data/raw; zero intersection",
+            "training_intersection": 0,
+            "internal": {"input_rows": len(parent_rows), "excluded_contaminated": len(excluded), "kept": len(final),
+                         "internal_dups": internal_dups},
+        },
+        "leak_check": {"method": "template regex + gold-only string/number/symbol check", "violations": 0},
+        "manual_review": parent_manifest.get("manifest", {}).get("manual_review", {}),
+        "host": host_manifest(host) if host else parent_manifest.get("manifest", {}).get("host", {}),
+        "old_eval_relation": {
+            "old_eval": "data/pipeline/host-588e2fde8-identity/eval.jsonl",
+            "parent_eval": _rel_path(parent_dir / "eval.jsonl"),
+            "parent_version": parent_manifest.get("version"),
+            "status": "v1 retained unchanged; v2 removes the two defines that appeared in m4-r28 training data; #96 baselines are measured on the frozen v1 220-task set per issue instruction",
+        },
+        "excluded_for_training_contamination": [{"id": c["id"], "repo": c["repo"], "name": c["name"]} for c in contam],
+    }
+    manifest = {
+        "version": version,
+        "frozen": True,
+        "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "command": f"python3 scripts/eval_repair.py derive {parent_dir} --out {out_dir}",
+        "files": {
+            "eval.jsonl": {"bytes": eval_path.stat().st_size, "rows": len(final), "sha256": eval_sha},
+            "dedup-report.json": {"sha256": sha256_file(out_dir / "dedup-report.json")},
+        },
+        "manifest": manifest_body,
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    readme_lines = [
+        f"# Frozen real-repair eval {version} (#96 follow-up)",
+        "",
+        f"- rows: {len(final)}, sha256 `{eval_sha}`",
+        f"- parent: v1 `{parent_sha}` retained unchanged",
+        f"- removed for post-freeze training contamination: {len(excluded)} ({', '.join(c['id'] + ' ' + c['name'] for c in contam)})",
+        f"- training define-key intersection: 0; internal dups: {internal_dups}",
+        "- future synth rounds exclude all eval/repair/*/eval.jsonl define keys (target/context filter in scripts/synth.py)",
+        "- auxiliary check: repair rounds/DPO pairs eval overlap = 0",
+    ]
+    (out_dir / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    b.add_argument("--n", type=int, default=220)
+    b.add_argument("--per-repo", type=int, default=60)
+    b.add_argument("--workers", type=int, default=4)
+    b.add_argument("--seed", type=int, default=94)
+    b.add_argument("--repo", action="append", default=[], help="name=path (override default repos)")
+    b.add_argument("--manual-review", type=Path, default=None)
+    b.add_argument("--min-count", type=int, default=200)
+    v = sub.add_parser("check")
+    v.add_argument("path", type=Path, default=DEFAULT_OUT / "eval.jsonl", nargs="?")
+    v.add_argument("--train-root", type=Path, default=ROOT)
+    d = sub.add_parser("derive", help="freeze a new version dropping rows contaminated by new training data")
+    d.add_argument("parent", type=Path)
+    d.add_argument("--out", type=Path, required=True)
+    d.add_argument("--min-count", type=int, default=200)
+    d.add_argument("--no-host-validate", action="store_true")
+    a = ap.parse_args(argv)
+    if a.cmd == "build":
+        repos = DEFAULT_REPOS
+        if a.repo:
+            repos = []
+            for spec in a.repo:
+                name, _, path = spec.partition("=")
+                repos.append((name, Path(path)))
+        mr = json.loads(a.manual_review.read_text(encoding="utf-8")) if a.manual_review else None
+        man = build(a.out, repos, a.n, a.per_repo, a.workers, a.seed, manual_review=mr,
+                    min_count=a.min_count)
+        print(json.dumps(man["manifest"], indent=2, ensure_ascii=False))
+        return 0
+    if a.cmd == "derive":
+        man = derive_frozen(a.parent, a.out, min_count=a.min_count, validate_host=not a.no_host_validate)
+        print(json.dumps(man["manifest"], indent=2, ensure_ascii=False))
+        return 0
+    out = check_dataset(a.path, a.train_root)
+    print(json.dumps(out, ensure_ascii=False))
+    return 0 if out["ok"] else 1
 
 
 if __name__ == "__main__":

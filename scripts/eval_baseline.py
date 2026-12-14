@@ -318,6 +318,8 @@ def summarize(rows: list[dict], eval_path: Path, cfg: dict, argv: list[str], rep
         "n": n,
         "api_failures": len(api_fail),
         "api_failure_breakdown": dict(Counter(str(r.get("error_kind")) for r in api_fail)),
+        "truncated_rows": sum(1 for r in rows if (r.get("call") or {}).get("finish_reason") == "length"),
+        "finish_reasons": dict(Counter(str((r.get("call") or {}).get("finish_reason")) for r in rows)),
         "metrics": metrics,
         "metrics_excluding_api_failures": non_api,
         "slices": {
@@ -325,6 +327,14 @@ def summarize(rows: list[dict], eval_path: Path, cfg: dict, argv: list[str], rep
             "by_source": {k: slice_rows(v) for k, v in sorted(by_source.items())},
         },
         "repeat_subset": repeat or {},
+        "metric_definitions": {
+            "legal_rate": "share of answers that parse as a legal patch array",
+            "strict_apply_rate": "share of answers whose mutate:rebind returned #t and eval-current passed",
+            "behavior_pass_rate": "share of answers whose post-source matches gold in differential probes",
+            "test_pass_rate": "frozen repair eval has no repo test runner; equals behavior_pass_rate",
+            "gold_match_rate": "share of strict-applied answers whose normalized post-source equals gold post-source",
+            "vacuous_rate": "share of rows with answer body equal to bad_body or behavior gate no-signal",
+        },
     }
 
 
@@ -410,7 +420,11 @@ def cmd_run(a) -> int:
             diff["completion_changed"] = True
         if diff:
             diffs.append({"id": rid, "diff": diff})
+    scoring_diffs = sum(1 for d in diffs if any(k != "completion_changed" for k in d["diff"]))
+    comp_diffs = sum(1 for d in diffs if "completion_changed" in d["diff"])
     repeat = {"n": len(repeat_ids), "ids": repeat_ids, "differences": len(diffs),
+              "completion_changed": comp_diffs, "scoring_differences": scoring_diffs,
+              "scoring_agreement": round(1 - scoring_diffs / max(1, len(repeat_ids)), 3),
               "diff_rows": diffs[:10], "exact_same_answers": sum(
                   1 for rid in repeat_ids if rid in rwork and by_id.get(rid, {}).get("completion") == rwork[rid].get("completion"))}
     eval_sha = sha256_file(eval_path)
