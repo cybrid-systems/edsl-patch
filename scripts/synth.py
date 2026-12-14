@@ -48,6 +48,7 @@ from pipeline.report import ABS  # noqa: E402
 from synth_store import StoreError, context_id, write_round  # noqa: E402
 from behavior_gate import TIER_LABEL, callsite_args, repo_texts, tier_of  # noqa: E402
 from behavior_gate import gate as behavior_gate_v2  # noqa: E402
+from behavior_gate_v4 import gate as behavior_gate_v4  # noqa: E402
 from pipeline.units import is_harness, ls_aura, top_forms  # noqa: E402
 from parse_aura import MAX_FOCUS_CHARS  # noqa: E402
 
@@ -430,7 +431,8 @@ def judge(task: str, c: dict, patch: list[dict], src: str, timeout: int) -> dict
             bad_hole = f"(define {c['name']} {c.get('bad_body', '')})"
             bg = behavior_gate_v2(gold_c, last["body"], src, callsites=c.get("callsites"), hole=bad_hole)
         else:
-            bg = behavior_gate_v2(c, last["body"], src, callsites=c.get("callsites"))
+            # legacy synth rounds (locate/deps/fill, e.g. m4-r29+) use behavior-v4; offline v5 rejudge cleans later
+            bg = behavior_gate_v4(c, last["body"], src, callsites=c.get("callsites"))
         v["behavior"] = bg
         if bg["status"] == "fail":
             v["reason"] = "behavior-diff"

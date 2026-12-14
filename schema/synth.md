@@ -123,3 +123,12 @@ against the frozen repair eval for zero overlap.
 One prompt is shared by synth generation, SFT export and eval baselines:
 `scripts/prompt.py` (`SYSTEM_CONTRACT.strip() + "\n" + EXAMPLE`).  Its sha256 is recorded in
 round summaries, export manifests, eval baselines and `data/synth/rejudge/behavior-v5/report.json`.
+
+## Frozen eval exclusion
+
+`scripts/synth.py build_pool` excludes any candidate whose target or context define matches
+a define key (name + normalized body) from `eval/repair/*/eval.jsonl` (all frozen versions).
+A post-freeze training round (m4-r28) contaminated two v1 eval defines; v1 is kept unchanged,
+`eval/repair/contamination-report.json` records the contamination, and
+`eval/repair/v2/eval.jsonl` is a clean 218-row freeze. Future synth rounds are filtered
+automatically so training data cannot reuse eval defines.
