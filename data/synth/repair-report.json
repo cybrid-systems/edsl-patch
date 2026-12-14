@@ -1,0 +1,145 @@
+{
+  "rounds": {
+    "repair-r1": {
+      "attempts": 60,
+      "prompts": 30,
+      "labels": {
+        "KEEP": 30,
+        "KEEP_SUSPECT": 3,
+        "KEEP_WEAK": 3,
+        "ROLLBACK": 24
+      },
+      "tiers": {
+        "keep_strong": 30,
+        "keep_suspect": 3,
+        "keep_weak": 3,
+        "rollback": 24
+      },
+      "pass_rate": 0.6,
+      "by_source": {
+        "injection": {
+          "n": 60,
+          "pass": 36,
+          "tiers": {
+            "keep_strong": 30,
+            "rollback": 24,
+            "keep_weak": 3,
+            "keep_suspect": 3
+          }
+        }
+      },
+      "by_injection": {
+        "arithmetic": {
+          "n": 14,
+          "pass": 8
+        },
+        "bool": {
+          "n": 20,
+          "pass": 17
+        },
+        "boundary": {
+          "n": 14,
+          "pass": 3
+        },
+        "drop_call": {
+          "n": 12,
+          "pass": 8
+        }
+      },
+      "eval_dedup": {
+        "eval_keys": 440,
+        "attempts_with_eval_key_overlap": 0,
+        "intersection": 0
+      }
+    },
+    "repair-bugfix-r1": {
+      "attempts": 4,
+      "prompts": 1,
+      "labels": {
+        "KEEP": 4
+      },
+      "tiers": {
+        "keep_strong": 4
+      },
+      "pass_rate": 1.0,
+      "by_source": {
+        "bugfix": {
+          "n": 4,
+          "pass": 4,
+          "tiers": {
+            "keep_strong": 4
+          }
+        }
+      },
+      "by_injection": {},
+      "eval_dedup": {
+        "eval_keys": 440,
+        "attempts_with_eval_key_overlap": 0,
+        "intersection": 0
+      }
+    }
+  },
+  "attempts": 64,
+  "prompts": 31,
+  "labels": {
+    "KEEP": 34,
+    "KEEP_SUSPECT": 3,
+    "KEEP_WEAK": 3,
+    "ROLLBACK": 24
+  },
+  "tiers": {
+    "keep_strong": 34,
+    "keep_suspect": 3,
+    "keep_weak": 3,
+    "rollback": 24
+  },
+  "pass_rate": 0.0469,
+  "strong_rate": 0.5312,
+  "by_source": {
+    "injection": {
+      "n": 60,
+      "pass": 36,
+      "tiers": {
+        "keep_strong": 30,
+        "rollback": 24,
+        "keep_weak": 3,
+        "keep_suspect": 3
+      }
+    },
+    "bugfix": {
+      "n": 4,
+      "pass": 4,
+      "tiers": {
+        "keep_strong": 4
+      }
+    }
+  },
+  "by_injection": {
+    "arithmetic": {
+      "n": 14,
+      "pass": 8
+    },
+    "bool": {
+      "n": 20,
+      "pass": 17
+    },
+    "boundary": {
+      "n": 14,
+      "pass": 3
+    },
+    "drop_call": {
+      "n": 12,
+      "pass": 8
+    }
+  },
+  "eval_dedup": {
+    "intersection": 0,
+    "eval_keys": 440
+  },
+  "manual_spot_check": {
+    "n_reviewed": 24,
+    "correct": 24,
+    "accuracy": 1.0
+  },
+  "note_issue_60": "本次只落地修复任务生成/判定/写入流程（bugfix commit + 注入 bug）；#60 的自博弈生成器（模型自身提出变异并闭环生成）仍留给 #60，另行跟进。"
+}

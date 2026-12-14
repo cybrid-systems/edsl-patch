@@ -1,0 +1,352 @@
+{
+  "round": "repair-r1",
+  "attempts": 60,
+  "contexts": 30,
+  "prompts": 30,
+  "labels": {
+    "KEEP": 30,
+    "KEEP_SUSPECT": 3,
+    "KEEP_WEAK": 3,
+    "ROLLBACK": 24
+  },
+  "tiers": {
+    "keep_strong": 30,
+    "keep_suspect": 3,
+    "keep_weak": 3,
+    "rollback": 24
+  },
+  "pass_rate": 0.6,
+  "strong_rate": 0.5,
+  "by_source": {
+    "injection": {
+      "n": 60,
+      "pass": 36,
+      "tiers": {
+        "keep_strong": 30,
+        "rollback": 24,
+        "keep_weak": 3,
+        "keep_suspect": 3
+      }
+    }
+  },
+  "by_injection": {
+    "arithmetic": {
+      "n": 14,
+      "pass": 8
+    },
+    "bool": {
+      "n": 20,
+      "pass": 17
+    },
+    "boundary": {
+      "n": 14,
+      "pass": 3
+    },
+    "drop_call": {
+      "n": 12,
+      "pass": 8
+    }
+  },
+  "by_repo": {
+    "aura-eac": 12,
+    "aura-fx": 2,
+    "aura-pad": 8,
+    "aura-quant": 4,
+    "aura-runner": 4,
+    "aura-tetris": 14,
+    "aura-type-pet": 16
+  },
+  "eval_dedup": {
+    "eval_keys": 440,
+    "attempts_with_eval_key_overlap": 0,
+    "intersection": 0
+  },
+  "manual_spot_check": {
+    "n_reviewed": 20,
+    "correct": 20,
+    "method": "reviewed KEEP/keep_strong attempts: prompt contains bad function and symptom only, no gold leak, answer fixes/equals gold",
+    "items": [
+      {
+        "id": "syn-repair-d344f8fdb4b6-s0",
+        "prompt_id": "syn-repair-d344f8fdb4b6",
+        "repo": "aura-tetris",
+        "name": "tetris:rotate!",
+        "source_type": "injection",
+        "injection_type": "arithmetic",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (tetris:rotate!), tetris:rotate! returns 0; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-418ea7cd3e34-s0",
+        "prompt_id": "syn-repair-418ea7cd3e34",
+        "repo": "aura-tetris",
+        "name": "tetris:clear-lines!",
+        "source_type": "injection",
+        "injection_type": "arithmetic",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (tetris:clear-lines!), tetris:clear-lines! raises an error instead of returning the expected result."
+      },
+      {
+        "id": "syn-repair-418ea7cd3e34-s1",
+        "prompt_id": "syn-repair-418ea7cd3e34",
+        "repo": "aura-tetris",
+        "name": "tetris:clear-lines!",
+        "source_type": "injection",
+        "injection_type": "arithmetic",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (tetris:clear-lines!), tetris:clear-lines! raises an error instead of returning the expected result."
+      },
+      {
+        "id": "syn-repair-0fdd2bad0141-s1",
+        "prompt_id": "syn-repair-0fdd2bad0141",
+        "repo": "aura-tetris",
+        "name": "tetris:board-row-string",
+        "source_type": "injection",
+        "injection_type": "boundary",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (tetris:board-row-string -1), tetris:board-row-string returns #########; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-6a1b7734b6dd-s0",
+        "prompt_id": "syn-repair-6a1b7734b6dd",
+        "repo": "aura-pad",
+        "name": "pad:ai-messages",
+        "source_type": "injection",
+        "injection_type": "drop_call",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (pad:ai-messages (list 0) (list) (list 1 2 3)), pad:ai-messages returns (<hash[2]>); a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-8aa34afd9618-s0",
+        "prompt_id": "syn-repair-8aa34afd9618",
+        "repo": "aura-eac",
+        "name": "pinfo",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (pinfo 0), pinfo returns #t instead of raising the expected error."
+      },
+      {
+        "id": "syn-repair-8aa34afd9618-s1",
+        "prompt_id": "syn-repair-8aa34afd9618",
+        "repo": "aura-eac",
+        "name": "pinfo",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (pinfo 0), pinfo returns #t instead of raising the expected error."
+      },
+      {
+        "id": "syn-repair-834da5a4d0f9-s0",
+        "prompt_id": "syn-repair-834da5a4d0f9",
+        "repo": "aura-tetris",
+        "name": "line-full?",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (line-full? -1), line-full? returns #f; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-834da5a4d0f9-s1",
+        "prompt_id": "syn-repair-834da5a4d0f9",
+        "repo": "aura-tetris",
+        "name": "line-full?",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (line-full? -1), line-full? returns #f; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-ccb2e20d2d36-s0",
+        "prompt_id": "syn-repair-ccb2e20d2d36",
+        "repo": "aura-type-pet",
+        "name": "game:end-round!",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (game:end-round! 0), game:end-round! returns #t; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-ccb2e20d2d36-s1",
+        "prompt_id": "syn-repair-ccb2e20d2d36",
+        "repo": "aura-type-pet",
+        "name": "game:end-round!",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (game:end-round! 0), game:end-round! returns #t; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-f58add283cb2-s0",
+        "prompt_id": "syn-repair-f58add283cb2",
+        "repo": "aura-runner",
+        "name": "coin-sum-counts",
+        "source_type": "injection",
+        "injection_type": "boundary",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (coin-sum-counts (list)), coin-sum-counts returns (1 0 0); a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-f58add283cb2-s1",
+        "prompt_id": "syn-repair-f58add283cb2",
+        "repo": "aura-runner",
+        "name": "coin-sum-counts",
+        "source_type": "injection",
+        "injection_type": "boundary",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (coin-sum-counts (list)), coin-sum-counts returns (1 0 0); a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-c60a8784e88d-s1",
+        "prompt_id": "syn-repair-c60a8784e88d",
+        "repo": "aura-eac",
+        "name": "ancestor-or-self?",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (ancestor-or-self? 1 1), ancestor-or-self? returns #f; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-3b24f716d420-s1",
+        "prompt_id": "syn-repair-3b24f716d420",
+        "repo": "aura-type-pet",
+        "name": "rules:fall-ms",
+        "source_type": "injection",
+        "injection_type": "arithmetic",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (rules:fall-ms 1), rules:fall-ms returns 15500.0; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-522c31b7ed55-s0",
+        "prompt_id": "syn-repair-522c31b7ed55",
+        "repo": "aura-fx",
+        "name": "v4-seed!",
+        "source_type": "injection",
+        "injection_type": "arithmetic",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (v4-seed! 0), v4-seed! returns #(320695324); a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-522c31b7ed55-s1",
+        "prompt_id": "syn-repair-522c31b7ed55",
+        "repo": "aura-fx",
+        "name": "v4-seed!",
+        "source_type": "injection",
+        "injection_type": "arithmetic",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (v4-seed! 0), v4-seed! returns #(320695324); a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-9aaeabb7d9a0-s0",
+        "prompt_id": "syn-repair-9aaeabb7d9a0",
+        "repo": "aura-eac",
+        "name": "load-proc!",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (load-proc! (list 1 2 3) (list \"a\" \"b\") (list 0)), load-proc! raises an error instead of returning the expected result."
+      },
+      {
+        "id": "syn-repair-9aaeabb7d9a0-s1",
+        "prompt_id": "syn-repair-9aaeabb7d9a0",
+        "repo": "aura-eac",
+        "name": "load-proc!",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (load-proc! (list 1 2 3) (list \"a\" \"b\") (list 0)), load-proc! raises an error instead of returning the expected result."
+      },
+      {
+        "id": "syn-repair-a74757e90579-s0",
+        "prompt_id": "syn-repair-a74757e90579",
+        "repo": "aura-eac",
+        "name": "cinfo",
+        "source_type": "injection",
+        "injection_type": "bool",
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (cinfo 0), cinfo returns #t instead of raising the expected error."
+      }
+    ]
+  },
+  "note_issue_60": "self-play generator remaining in #60; this issue only adds the repair-task generation/judging/writing flow"
+}

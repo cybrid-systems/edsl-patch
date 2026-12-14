@@ -1,0 +1,96 @@
+{
+  "round": "repair-bugfix-r1",
+  "attempts": 4,
+  "contexts": 1,
+  "prompts": 1,
+  "labels": {
+    "KEEP": 4
+  },
+  "tiers": {
+    "keep_strong": 4
+  },
+  "pass_rate": 1.0,
+  "strong_rate": 1.0,
+  "by_source": {
+    "bugfix": {
+      "n": 4,
+      "pass": 4,
+      "tiers": {
+        "keep_strong": 4
+      }
+    }
+  },
+  "by_injection": {},
+  "by_repo": {
+    "aura-runner": 4
+  },
+  "eval_dedup": {
+    "eval_keys": 440,
+    "attempts_with_eval_key_overlap": 0,
+    "intersection": 0
+  },
+  "manual_spot_check": {
+    "n_reviewed": 4,
+    "correct": 4,
+    "method": "reviewed KEEP/keep_strong attempts: prompt contains bad function and symptom only, no gold leak, answer fixes/equals gold",
+    "items": [
+      {
+        "id": "syn-repair-b38b746ee434-s0",
+        "prompt_id": "syn-repair-b38b746ee434",
+        "repo": "aura-runner",
+        "name": "welcome-msg",
+        "source_type": "bugfix",
+        "injection_type": null,
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (welcome-msg), welcome-msg returns <hash[22]>; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-b38b746ee434-s1",
+        "prompt_id": "syn-repair-b38b746ee434",
+        "repo": "aura-runner",
+        "name": "welcome-msg",
+        "source_type": "bugfix",
+        "injection_type": null,
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (welcome-msg), welcome-msg returns <hash[22]>; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-b38b746ee434-s2",
+        "prompt_id": "syn-repair-b38b746ee434",
+        "repo": "aura-runner",
+        "name": "welcome-msg",
+        "source_type": "bugfix",
+        "injection_type": null,
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": true,
+        "intent": "When called as (welcome-msg), welcome-msg returns <hash[22]>; a probe expects a different result."
+      },
+      {
+        "id": "syn-repair-b38b746ee434-s3",
+        "prompt_id": "syn-repair-b38b746ee434",
+        "repo": "aura-runner",
+        "name": "welcome-msg",
+        "source_type": "bugfix",
+        "injection_type": null,
+        "prompt_has_bad": true,
+        "prompt_has_symptom": true,
+        "no_gold_leak": true,
+        "answer_is_repair": true,
+        "answer_equals_gold": false,
+        "intent": "When called as (welcome-msg), welcome-msg returns <hash[22]>; a probe expects a different result."
+      }
+    ]
+  },
+  "note_issue_60": "self-play generator remaining in #60; this issue only adds the repair-task generation/judging/writing flow"
+}

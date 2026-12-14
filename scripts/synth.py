@@ -767,6 +767,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not sample_temps:
         sample_temps = (0.2,)
+    args.sample_temps = sample_temps
     try:
         from synth_store import refuse_existing
 
@@ -799,7 +800,11 @@ def build_pool(args, workers: int):
     t_pool = time.time()
     if getattr(args, "repair_pool", None):
         pool = [json.loads(l) for l in args.repair_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
-        pool_stats.append({"repair_pool": str(args.repair_pool), "candidates": len(pool)})
+        try:
+            pool_label = str(args.repair_pool.resolve().relative_to(ROOT.resolve()))
+        except ValueError:
+            pool_label = args.repair_pool.name
+        pool_stats.append({"repair_pool": pool_label, "candidates": len(pool)})
     else:
         rows = [json.loads(l) for path in args.pool for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
         pool = candidates(rows, args.min_body, args.max_body)
@@ -909,7 +914,7 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
         if _quota_out.is_set():
             return []
         rs = run_one(cfg, c, tasks, args.timeout, usage, args.host_label,
-                     samples=args.samples, sample_temperatures=sample_temps)
+                     samples=args.samples, sample_temperatures=args.sample_temps)
         if _quota_out.is_set() and any(r["label"] == "INFRA" for r in rs):
             return []  # not recorded: this define runs again on resume
         with lock:
@@ -954,7 +959,7 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
     attempts = [{k: v for k, v in r.items() if k != "sample"} for r in results]
     accepted = [r["sample"] for r in results if r["label"].startswith("KEEP")]
     summary = {"model": cfg["model"], "host": args.host_label, "system_prompt_sha256": system_prompt_sha256(),
-               "samples_per_prompt": args.samples, "sample_temperatures": list(sample_temps),
+               "samples_per_prompt": args.samples, "sample_temperatures": list(args.sample_temps),
                "pool_candidates": n_pool, "pool_dedup": dedup,
                "pool_sec": pool_sec, "pool_repos": pool_stats, "defines": len(written), "defines_planned": len(cands), "workers": workers,
                "wall_sec": round(wall, 1), "runs": len((state / "runs.jsonl").read_text().splitlines()), "usage": usage, "contexts": len(ctx),

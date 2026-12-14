@@ -1,0 +1,25 @@
+{
+  "files": {
+    "contexts.jsonl": {
+      "bytes": 2456,
+      "rows": 1,
+      "sha256": "9eaf8b9cf19e759d86ea9e2f745acbab8e374ab495a4390561f71d3c6fbd25ea"
+    },
+    "attempts.jsonl": {
+      "bytes": 20925,
+      "rows": 4,
+      "sha256": "39e14a8b729594ea643bb6ec9884dd5f3883e3e3dd467db1ecde34457f157893"
+    },
+    "accepted.jsonl": {
+      "bytes": 15854,
+      "rows": 4,
+      "sha256": "7680f766eabe4b7ce75fc404c88325be5fefbd3ba587387a7377db590d3410fe"
+    },
+    "summary.json": {
+      "bytes": 1483,
+      "rows": 82,
+      "sha256": "ef9a9be97b2b267383c76a299d059215dd59d38dd81a5ce527390fe806c6fbab"
+    }
+  },
+  "expand": "python3 scripts/synth_store.py expand data/synth/repair-bugfix-r1"
+}

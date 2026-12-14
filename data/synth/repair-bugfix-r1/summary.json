@@ -1,0 +1,82 @@
+{
+  "model": "deepseek-flash",
+  "host": "aura nightly 588e2fde8",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 4,
+  "sample_temperatures": [
+    0.2,
+    0.5,
+    0.8,
+    1.1
+  ],
+  "pool_candidates": 1,
+  "pool_dedup": {
+    "prior": 0,
+    "dup": 0
+  },
+  "pool_sec": 0.0,
+  "pool_repos": [
+    {
+      "repair_pool": "repair-pool-bugfix.jsonl",
+      "candidates": 1
+    }
+  ],
+  "defines": 1,
+  "defines_planned": 1,
+  "workers": 2,
+  "wall_sec": 51.2,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 4508,
+    "completion_tokens": 7380,
+    "calls": 4
+  },
+  "contexts": 1,
+  "attempts": 4,
+  "accepted": 4,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 4
+  },
+  "tasks": {
+    "repair": {
+      "n": 4,
+      "judged": 4,
+      "schema_ok": 4,
+      "pass": 4,
+      "pass_rate_judged": 1.0,
+      "exact": 3,
+      "labels": {
+        "KEEP": 4
+      },
+      "fail_reasons": {},
+      "latency_p50": 12.38,
+      "by_repo": {
+        "aura-runner": {
+          "n": 4,
+          "pass": 4
+        }
+      },
+      "behavior": {
+        "pass": 4
+      },
+      "by_source": {
+        "bugfix": {
+          "n": 4,
+          "pass": 4,
+          "tiers": {
+            "KEEP": 4
+          }
+        }
+      },
+      "by_injection": {}
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 39235,
+    "rows_added": 9,
+    "warnings": [],
+    "data_bytes": 53378973
+  }
+}
