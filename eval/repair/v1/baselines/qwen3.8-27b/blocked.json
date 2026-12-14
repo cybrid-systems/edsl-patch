@@ -1,0 +1,39 @@
+{
+  "model": "qwen3.8-27b",
+  "provider": "qwen (DashScope compatible mode)",
+  "key_file": "~/code/keys/qwen",
+  "tested_at": "2026-12-14T19:48:10+0800",
+  "attempts": [
+    {
+      "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/models",
+      "method": "GET",
+      "model": null,
+      "http_status": 401,
+      "response_body": "{\"error\":{\"message\":\"Incorrect API key provided. For details, see: https://help.aliyun.com/zh/model-studio/error-code#apikey-error\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"invalid_api_key\"},\"request_id\":\"3c918b00-68f2-990b-a9ac-d665be8c7845\"}"
+    },
+    {
+      "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "method": "POST",
+      "model": "qwen3.8-27b",
+      "http_status": 401,
+      "response_body": "{\"error\":{\"message\":\"Incorrect API key provided. For details, see: https://help.aliyun.com/zh/model-studio/error-code#apikey-error\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"invalid_api_key\"},\"request_id\":\"62fb942f-7049-941e-a723-bcff305491fb\"}"
+    },
+    {
+      "url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models",
+      "method": "GET",
+      "model": null,
+      "http_status": 401,
+      "response_body": "{\"error\":{\"message\":\"Incorrect API key provided. For details, see: https://www.alibabacloud.com/help/en/model-studio/error-code#apikey-error\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"invalid_api_key\"},\"request_id\":\"ff00ea14-7d7e-93a1-a582-acd8b114eb59\"}"
+    },
+    {
+      "url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "method": "POST",
+      "model": "qwen3.8-27b",
+      "http_status": 401,
+      "response_body": "{\"error\":{\"message\":\"Invalid API-key provided. For details, see: https://www.alibabacloud.com/help/en/model-studio/error-code#apikey-error\",\"id\":\"e58481bc-e8cc-90ea-9f90-8a3baae11747\",\"type\":\"invalid_request_error\",\"code\":\"invalid_api_key\"}}"
+    }
+  ],
+  "available": false,
+  "blocked": true,
+  "conclusion": "Qwen3.8-27B baseline blocked: no available endpoint; tested DashScope compatible-mode domestic and international /models and /chat/completions with key from ~/code/keys/qwen, HTTP statuses 401 (Incorrect API key provided)."
+}

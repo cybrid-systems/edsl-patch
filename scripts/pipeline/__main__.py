@@ -45,10 +45,14 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--out", required=True, type=Path)
     e.add_argument("--force", action="store_true")
 
-    b = sub.add_parser("baseline", help="zero-shot MiniMax baseline on the eval split (strict apply + gold match)")
+    b = sub.add_parser("baseline", help="zero-shot baseline on the eval split (strict apply + gold match)")
     b.add_argument("--out", required=True, type=Path)
     b.add_argument("--split", default="eval")
     b.add_argument("--minimax-env")
+    b.add_argument("--provider", default="minimax", help="minimax | deepseek | qwen | openai-compatible")
+    b.add_argument("--base-url")
+    b.add_argument("--model")
+    b.add_argument("--key-file")
     _host_args(b)
 
     pn = sub.add_parser("pin", help="print (or --write) a pin entry for a binary")
@@ -101,7 +105,8 @@ def main(argv: list[str] | None = None) -> int:
         except HostMismatch as ex:
             print(f"baseline: refusing to run: {ex}", file=sys.stderr)
             return 3
-        sm = run_baseline(a.out.resolve(), host, a.minimax_env, a.split)
+        sm = run_baseline(a.out.resolve(), host, a.minimax_env, a.split, provider=a.provider,
+                          base_url=a.base_url, model=a.model, key_file=a.key_file)
         print(json.dumps({k: v for k, v in sm.items() if k != "rows"}, indent=2))
         return 0
 
