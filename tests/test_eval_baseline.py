@@ -58,6 +58,29 @@ class BaselineOffline(unittest.TestCase):
         self.assertEqual(s["metrics_excluding_api_failures"]["behavior_pass_rate"], 1.0)
         self.assertIn("injection", s["slices"]["by_source"])
 
+
+    def test_committed_baselines_if_present(self):
+        import hashlib
+        man = json.loads((ROOT / "eval" / "repair" / "v1" / "manifest.json").read_text(encoding="utf-8"))
+        eval_sha = man["manifest"]["eval_sha256"]
+        prompt_sha = hashlib.sha256(__import__("prompt").SYSTEM_PROMPT.encode()).hexdigest()
+        for name, model in (("deepseek-flash", "deepseek-flash"), ("minimax-m4", "MiniMax-M4")):
+            d = ROOT / "eval" / "repair" / "v1" / "baselines" / name
+            sp, rp = d / "summary.json", d / "rows.jsonl"
+            if not sp.is_file():
+                continue
+            s = json.loads(sp.read_text(encoding="utf-8"))
+            self.assertEqual(s["model"], model)
+            self.assertEqual(s["n"], 220)
+            self.assertEqual(s["eval"]["sha256"], eval_sha)
+            self.assertEqual(s["system_prompt_sha256"], prompt_sha)
+            self.assertEqual(s["host"]["aura_sha"], "588e2fde86f306373653d8ce48bb335738831c80")
+            rows = [json.loads(l) for l in rp.read_text(encoding="utf-8").splitlines() if l.strip()]
+            self.assertEqual(len(rows), 220)
+            self.assertEqual(s["api_failures"], sum(bool(r.get("api_error")) for r in rows))
+            self.assertIn("repeat_subset", s)
+            self.assertIn("decoding", s)
+
     def test_qwen_blocked_record_if_present(self):
         p = ROOT / "eval" / "repair" / "v1" / "baselines" / "qwen3.8-27b" / "blocked.json"
         if not p.is_file():

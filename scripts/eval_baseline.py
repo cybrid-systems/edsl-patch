@@ -261,7 +261,7 @@ def _rate(rows: list[dict], key: str) -> float | None:
 
 
 def summarize(rows: list[dict], eval_path: Path, cfg: dict, argv: list[str], repeat: dict | None,
-              out_dir: Path) -> dict:
+              out_dir: Path, max_tokens: int = MAX_TOKENS) -> dict:
     n = len(rows)
     api_fail = [r for r in rows if r.get("api_error")]
     model_rows = [r for r in rows if not r.get("api_error")]
@@ -309,7 +309,7 @@ def summarize(rows: list[dict], eval_path: Path, cfg: dict, argv: list[str], rep
         "provider": cfg["provider"],
         "endpoint_type": "openai-compatible",
         "base_url": cfg["base"],
-        "decoding": {"temperature": 0.0, "max_tokens": MAX_TOKENS, "retries": RETRIES, "seed": None},
+        "decoding": {"temperature": 0.0, "max_tokens": max_tokens, "retries": RETRIES, "seed": None},
         "eval": {"version": "v1", "path": str(eval_path.relative_to(ROOT)) if eval_path.is_relative_to(ROOT) else str(eval_path),
                  "sha256": sha256_file(eval_path), "n": n},
         "host": host,
@@ -431,7 +431,7 @@ def cmd_run(a) -> int:
     with (out_dir / "rows.jsonl").open("w", encoding="utf-8") as fh:
         for r in final:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-    summary = summarize(final, eval_path, cfg, sys.argv[1:], repeat, out_dir)
+    summary = summarize(final, eval_path, cfg, sys.argv[1:], repeat, out_dir, max_tokens=a.max_tokens)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for p in (work_path, rwork_path):
         try:
