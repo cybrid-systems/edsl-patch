@@ -1,0 +1,434 @@
+{
+  "pairs": 304,
+  "prompts_with_pairs": 49,
+  "chosen_tier_counts": {
+    "keep_strong": 304
+  },
+  "rejected_tier_counts": {
+    "rollback": 200,
+    "keep_suspect": 55,
+    "keep_weak": 49
+  },
+  "tier_pairs": {
+    "keep_strong->keep_suspect": 55,
+    "keep_strong->keep_weak": 49,
+    "keep_strong->rollback": 200
+  },
+  "sample_params_combinations": 32,
+  "chosen_no_weak_or_suspect": true,
+  "eval_dedup": {
+    "eval_keys": 440,
+    "pairs_with_eval_overlap": 0,
+    "intersection": 0
+  },
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "validation_errors": [],
+  "spot_check": {
+    "n": 20,
+    "correct": 20,
+    "accuracy": 1.0,
+    "seed": 99,
+    "items": [
+      {
+        "prompt_id": "syn-repair-9ba43377a36f",
+        "chosen_id": "syn-repair-9ba43377a36f-s5",
+        "rejected_id": "syn-repair-9ba43377a36f-s2",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-fd372fa320e3",
+        "chosen_id": "syn-repair-fd372fa320e3-s2",
+        "rejected_id": "syn-repair-fd372fa320e3-s0",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-a47393f64bda",
+        "chosen_id": "syn-repair-a47393f64bda-s0",
+        "rejected_id": "syn-repair-a47393f64bda-s2",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-69c6f7e19f2b",
+        "chosen_id": "syn-repair-69c6f7e19f2b-s5",
+        "rejected_id": "syn-repair-69c6f7e19f2b-s3",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.1,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-9a5405e0b62e",
+        "chosen_id": "syn-repair-9a5405e0b62e-s1",
+        "rejected_id": "syn-repair-9a5405e0b62e-s0",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 0.5,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-a0118e970431",
+        "chosen_id": "syn-repair-a0118e970431-s1",
+        "rejected_id": "syn-repair-a0118e970431-s2",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 0.5,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-b71e333c53c2",
+        "chosen_id": "syn-repair-b71e333c53c2-s3",
+        "rejected_id": "syn-repair-b71e333c53c2-s5",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "rollback",
+        "chosen_params": {
+          "temperature": 1.1,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": false,
+        "rejected_reason": "behavior-diff",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-5f7570af0fc1",
+        "chosen_id": "syn-repair-5f7570af0fc1-s2",
+        "rejected_id": "syn-repair-5f7570af0fc1-s0",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-de749c035061",
+        "chosen_id": "syn-repair-de749c035061-s0",
+        "rejected_id": "syn-repair-de749c035061-s5",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-5c3e8f5afad7",
+        "chosen_id": "syn-repair-5c3e8f5afad7-s2",
+        "rejected_id": "syn-repair-5c3e8f5afad7-s0",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-bffa2469c969",
+        "chosen_id": "syn-repair-bffa2469c969-s0",
+        "rejected_id": "syn-repair-bffa2469c969-s3",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.1,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-bffa2469c969",
+        "chosen_id": "syn-repair-bffa2469c969-s0",
+        "rejected_id": "syn-repair-bffa2469c969-s1",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.5,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-5c3e8f5afad7",
+        "chosen_id": "syn-repair-5c3e8f5afad7-s2",
+        "rejected_id": "syn-repair-5c3e8f5afad7-s5",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-bffa2469c969",
+        "chosen_id": "syn-repair-bffa2469c969-s2",
+        "rejected_id": "syn-repair-bffa2469c969-s1",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_suspect",
+        "chosen_params": {
+          "temperature": 0.8,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.5,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "pass",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-95bddae5d044",
+        "chosen_id": "syn-repair-95bddae5d044-s5",
+        "rejected_id": "syn-repair-95bddae5d044-s0",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_weak",
+        "chosen_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "no-signal",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-5bf5112f9bfd",
+        "chosen_id": "syn-repair-5bf5112f9bfd-s4",
+        "rejected_id": "syn-repair-5bf5112f9bfd-s3",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_weak",
+        "chosen_params": {
+          "temperature": 1.4,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.1,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "no-signal",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-28c15fdb69fa",
+        "chosen_id": "syn-repair-28c15fdb69fa-s0",
+        "rejected_id": "syn-repair-28c15fdb69fa-s1",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_weak",
+        "chosen_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.5,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "no-signal",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-4bd63d7e8dfb",
+        "chosen_id": "syn-repair-4bd63d7e8dfb-s3",
+        "rejected_id": "syn-repair-4bd63d7e8dfb-s1",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_weak",
+        "chosen_params": {
+          "temperature": 1.1,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.5,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "no-signal",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-5bf5112f9bfd",
+        "chosen_id": "syn-repair-5bf5112f9bfd-s4",
+        "rejected_id": "syn-repair-5bf5112f9bfd-s5",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_weak",
+        "chosen_params": {
+          "temperature": 1.4,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "no-signal",
+        "chosen_better": true
+      },
+      {
+        "prompt_id": "syn-repair-3093a9fc2a41",
+        "chosen_id": "syn-repair-3093a9fc2a41-s5",
+        "rejected_id": "syn-repair-3093a9fc2a41-s0",
+        "chosen_tier": "keep_strong",
+        "rejected_tier": "keep_weak",
+        "chosen_params": {
+          "temperature": 1.7,
+          "max_tokens": 24000
+        },
+        "rejected_params": {
+          "temperature": 0.2,
+          "max_tokens": 24000
+        },
+        "same_prompt": true,
+        "chosen_pass": true,
+        "rejected_pass": true,
+        "rejected_reason": "no-signal",
+        "chosen_better": true
+      }
+    ]
+  }
+}

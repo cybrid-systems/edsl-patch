@@ -1,0 +1,140 @@
+{
+  "model": "deepseek-flash",
+  "host": "aura nightly 588e2fde8",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 6,
+  "sample_temperatures": [
+    0.2,
+    0.5,
+    0.8,
+    1.1,
+    1.4,
+    1.7
+  ],
+  "pool_candidates": 28,
+  "pool_dedup": {
+    "prior": 0,
+    "dup": 0
+  },
+  "pool_sec": 0.0,
+  "pool_repos": [
+    {
+      "repair_pool": "repair-pool-v2.jsonl",
+      "candidates": 28
+    }
+  ],
+  "defines": 28,
+  "defines_planned": 28,
+  "workers": 10,
+  "wall_sec": 369.6,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 122298,
+    "completion_tokens": 515052,
+    "calls": 168
+  },
+  "contexts": 28,
+  "attempts": 168,
+  "accepted": 100,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 60,
+    "ROLLBACK": 68,
+    "KEEP_WEAK": 30,
+    "KEEP_SUSPECT": 10
+  },
+  "tasks": {
+    "repair": {
+      "n": 168,
+      "judged": 168,
+      "schema_ok": 164,
+      "pass": 100,
+      "pass_rate_judged": 0.595,
+      "exact": 55,
+      "labels": {
+        "KEEP": 60,
+        "ROLLBACK": 68,
+        "KEEP_WEAK": 30,
+        "KEEP_SUSPECT": 10
+      },
+      "fail_reasons": {
+        "behavior-diff": 47,
+        "host-reject": 12,
+        "truncated": 1,
+        "not-rebind": 2,
+        "schema": 3,
+        "wrong-target": 3
+      },
+      "latency_p50": 7.63,
+      "by_repo": {
+        "aura-eda-agents": {
+          "n": 12,
+          "pass": 11
+        },
+        "aura": {
+          "n": 144,
+          "pass": 83
+        },
+        "aura-kernel-agents": {
+          "n": 12,
+          "pass": 6
+        }
+      },
+      "behavior": {
+        "pass": 70,
+        "fail": 47,
+        "no-signal": 30
+      },
+      "by_source": {
+        "injection": {
+          "n": 126,
+          "pass": 80,
+          "tiers": {
+            "KEEP": 60,
+            "ROLLBACK": 46,
+            "KEEP_WEAK": 16,
+            "KEEP_SUSPECT": 4
+          }
+        },
+        "bugfix": {
+          "n": 42,
+          "pass": 20,
+          "tiers": {
+            "KEEP_WEAK": 14,
+            "ROLLBACK": 22,
+            "KEEP_SUSPECT": 6
+          }
+        }
+      },
+      "by_injection": {
+        "bool": {
+          "n": 42,
+          "pass": 29
+        },
+        "boundary": {
+          "n": 18,
+          "pass": 8
+        },
+        "arithmetic": {
+          "n": 24,
+          "pass": 17
+        },
+        "drop_call": {
+          "n": 36,
+          "pass": 24
+        },
+        "comparison": {
+          "n": 6,
+          "pass": 2
+        }
+      }
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 1040747,
+    "rows_added": 296,
+    "warnings": [],
+    "data_bytes": 62689167
+  }
+}

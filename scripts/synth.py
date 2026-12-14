@@ -801,7 +801,7 @@ def build_pool(args, workers: int):
     if getattr(args, "repair_pool", None):
         pool = [json.loads(l) for l in args.repair_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
         try:
-            pool_label = str(args.repair_pool.resolve().relative_to(ROOT.resolve()))
+            pool_label = str(args.repair_pool.resolve().relative_to(Path(__file__).resolve().parents[1]))
         except ValueError:
             pool_label = args.repair_pool.name
         pool_stats.append({"repair_pool": pool_label, "candidates": len(pool)})

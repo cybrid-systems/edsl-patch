@@ -1,0 +1,148 @@
+{
+  "model": "deepseek-flash",
+  "host": "aura nightly 588e2fde8",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 6,
+  "sample_temperatures": [
+    0.2,
+    0.5,
+    0.8,
+    1.1,
+    1.4,
+    1.7
+  ],
+  "pool_candidates": 68,
+  "pool_dedup": {
+    "prior": 31,
+    "dup": 0
+  },
+  "pool_sec": 0.0,
+  "pool_repos": [
+    {
+      "repair_pool": "repair-pool-v1.jsonl",
+      "candidates": 99
+    }
+  ],
+  "defines": 68,
+  "defines_planned": 68,
+  "workers": 10,
+  "wall_sec": 736.1,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 361434,
+    "completion_tokens": 1187717,
+    "calls": 408
+  },
+  "contexts": 68,
+  "attempts": 408,
+  "accepted": 250,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 180,
+    "ROLLBACK": 158,
+    "KEEP_WEAK": 38,
+    "KEEP_SUSPECT": 32
+  },
+  "tasks": {
+    "repair": {
+      "n": 408,
+      "judged": 408,
+      "schema_ok": 398,
+      "pass": 250,
+      "pass_rate_judged": 0.613,
+      "exact": 172,
+      "labels": {
+        "KEEP": 180,
+        "ROLLBACK": 158,
+        "KEEP_WEAK": 38,
+        "KEEP_SUSPECT": 32
+      },
+      "fail_reasons": {
+        "behavior-diff": 127,
+        "host-reject": 15,
+        "parse": 1,
+        "schema": 7,
+        "wrong-target": 4,
+        "truncated": 2,
+        "not-rebind": 2
+      },
+      "latency_p50": 8.63,
+      "by_repo": {
+        "aura-eac": {
+          "n": 102,
+          "pass": 69
+        },
+        "aura-tetris": {
+          "n": 114,
+          "pass": 64
+        },
+        "aura-runner": {
+          "n": 84,
+          "pass": 62
+        },
+        "aura-fx": {
+          "n": 36,
+          "pass": 17
+        },
+        "aura-type-pet": {
+          "n": 30,
+          "pass": 14
+        },
+        "aura-pad": {
+          "n": 36,
+          "pass": 18
+        },
+        "aura-quant": {
+          "n": 6,
+          "pass": 6
+        }
+      },
+      "behavior": {
+        "pass": 212,
+        "fail": 127,
+        "no-signal": 38
+      },
+      "by_source": {
+        "injection": {
+          "n": 408,
+          "pass": 250,
+          "tiers": {
+            "KEEP": 180,
+            "ROLLBACK": 158,
+            "KEEP_WEAK": 38,
+            "KEEP_SUSPECT": 32
+          }
+        }
+      },
+      "by_injection": {
+        "boundary": {
+          "n": 54,
+          "pass": 36
+        },
+        "arithmetic": {
+          "n": 120,
+          "pass": 69
+        },
+        "drop_call": {
+          "n": 84,
+          "pass": 40
+        },
+        "bool": {
+          "n": 138,
+          "pass": 99
+        },
+        "comparison": {
+          "n": 12,
+          "pass": 6
+        }
+      }
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 2580885,
+    "rows_added": 726,
+    "warnings": [],
+    "data_bytes": 58707006
+  }
+}

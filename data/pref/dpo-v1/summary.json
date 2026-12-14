@@ -1,0 +1,19 @@
+{
+  "pairs": 304,
+  "prompts_with_pairs": 49,
+  "rows_scanned": 640,
+  "chosen_tier_counts": {
+    "keep_strong": 304
+  },
+  "rejected_tier_counts": {
+    "rollback": 200,
+    "keep_suspect": 55,
+    "keep_weak": 49
+  },
+  "eval_overlap_pairs": 0,
+  "skipped": {
+    "skip_no_answer": 4
+  },
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "eval_dedup_sha256": "d7dbb46516520e7bcd43c59f3000599defd88e79a2208f256c130adc5e9a9de6"
+}
