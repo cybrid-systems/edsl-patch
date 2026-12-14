@@ -1,0 +1,16 @@
+{
+  "files": {
+    "verdicts.jsonl": {
+      "bytes": 172950,
+      "rows": 123,
+      "sha256": "6e55eae75289a40f0a8d1959f6b0fb330322b7ab8e259a7c9e17c44543695d10"
+    },
+    "summary.json": {
+      "bytes": 997,
+      "rows": 47,
+      "sha256": "3b6e3e2a47740962ca470e5b1e59b536f4eec83b375302916a8c73d090c45cb1"
+    }
+  },
+  "source_round": "data/synth/batch1",
+  "command": "python3 scripts/rejudge_behavior.py data/synth/batch1 --repo-root <checkouts>"
+}

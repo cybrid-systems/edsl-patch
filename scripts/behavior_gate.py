@@ -41,10 +41,12 @@ from pathlib import Path
 
 from apply import run_aura_program
 from edsl_patch import PatchError
-from parse_aura import code_symbols, lambda_param_form
+from parse_aura import code_symbols, lambda_param_form, strip_comments
 from pipeline.units import top_forms
 
-GATE_VERSION = "behavior-v4"
+_STR = re.compile(r'"(?:\\.|[^"\\])*"')
+
+GATE_VERSION = "behavior-v5"
 MAX_CALLSITE = 10
 MAX_BOUNDARY = 14
 MAX_RANDOM = 12
@@ -543,22 +545,41 @@ def probe_program(source: str, name: str, calls: list[tuple[list[str], dict]], w
         for g, v in sets.items():
             lines.append(f"(try (set! {g} {v}) (catch (e) #f))")
         call = "(" + " ".join([name] + list(args)) + ")"
+        # @@B / @@E bracket any display/log output emitted by the call itself (captured as @@S<i>).
+        lines.append(f'(display "@@B{i}") (newline)')
         lines.append(f'(display "@@R{i} ") (display (try {call} (catch (e) "ERR"))) (newline)')
         for w in watch:
             lines.append(f'(display "@@W{i}:{w} ") (display (try {w} (catch (e) "ERR"))) (newline)')
+        lines.append(f'(display "@@E{i}") (newline)')
     return "\n".join(lines) + "\n"
 
 
-def _run(src: str) -> dict[str, str] | None:
+def _run(src: str, timeout: int = PROBE_TIMEOUT) -> dict[str, str] | None:
     try:
-        out = run_aura_program(src, timeout=PROBE_TIMEOUT)
+        out = run_aura_program(src, timeout=timeout)
     except PatchError:
         return None
     got: dict[str, str] = {}
+    cur: int | None = None
     for ln in out.splitlines():
+        if ln.startswith("@@B"):
+            try:
+                cur = int(ln[3:])
+                got.setdefault(f"@@S{cur}", "")
+            except ValueError:
+                cur = None
+            continue
+        if ln.startswith("@@E"):
+            cur = None
+            continue
         if ln.startswith("@@"):
             head, _, val = ln.partition(" ")
             got.setdefault(head, val)
+            continue
+        if cur is not None:
+            k = f"@@S{cur}"
+            prev = got.get(k, "")
+            got[k] = (prev + "\n" + ln) if prev else ln
     return got or None
 
 
@@ -597,6 +618,172 @@ def _is_err(v: str) -> bool:
     return v.strip() == "ERR"
 
 
+_SPECIAL_CALLS = {
+    "lambda", "if", "cond", "case", "when", "unless", "begin", "let", "let*", "letrec", "letrec*", "loop",
+    "and", "or", "not", "quote", "set!", "define", "try", "catch", "while", "do", "else", "require", "load",
+    "export",
+}
+_MUT_OPS = {"set!", "hash-set!", "vector-set!", "hash-remove!", "vector-fill!", "string-set!"}
+
+
+def _masked_code(body: str) -> str:
+    """Body with comments and string contents replaced by spaces (offsets preserved)."""
+    out = list(body)
+    i, n = 0, len(body)
+    while i < n:
+        ch = body[i]
+        if ch == ";":
+            j = body.find("\n", i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = " "
+            i = j
+            continue
+        if ch == '"':
+            j = i + 1
+            esc = False
+            while j < n:
+                c = body[j]
+                if esc:
+                    esc = False
+                elif c == "\\":
+                    esc = True
+                elif c == '"':
+                    j += 1
+                    break
+                else:
+                    out[j] = " "
+                j += 1
+            i = j
+            continue
+        i += 1
+    return "".join(out)
+
+
+def _flatten_sexpr(node):
+    """Yield every list node from read_sexpr output."""
+    if isinstance(node, list):
+        yield node
+        for x in node:
+            yield from _flatten_sexpr(x)
+
+
+def static_audit(gold_body: str, answer_body: str) -> dict:
+    """Static literal / call / mutation comparison between gold and answer fill bodies.
+
+    Catches the behavior-v4 blind spots: changed string literals (hash keys, log and error text),
+    string keys turned into symbol keys, changed numeric constants, dropped/added calls and
+    changed mutation targets.  Differences are flagged `suspect`; exact matches are clean."""
+    if " ".join(gold_body.split()) == " ".join(answer_body.split()):
+        return {"suspect": False, "exact": True, "string_diff": {}, "number_diff": {},
+                "call_diff": {}, "mutation_diff": {}, "symbol_string_diff": {}, "symbol_diff": {}}
+
+    def strings_quoted(body: str):
+        txt = strip_comments(body)
+        strs = [m.group(0)[1:-1] for m in _STR.finditer(txt)]
+        masked = _STR.sub(lambda m: '"' + " " * (len(m.group(0)) - 2) + '"', body)
+        masked = _masked_code(masked)
+        quoted = set(re.findall(r"'([^\s()\[\]{}\"';,`]+)", masked))
+        return strs, quoted
+
+    def numbers(body: str):
+        masked = _STR.sub(lambda m: '"' + " " * (len(m.group(0)) - 2) + '"', body)
+        masked = _masked_code(masked)
+        return re.findall(r"(?<![\w.%])(?<![A-Za-z_*!?<>:/+-])-?(?:\d+\.\d+|\d+)(?![\w.])", masked)
+
+    g_str, g_q = strings_quoted(gold_body)
+    a_str, a_q = strings_quoted(answer_body)
+    from collections import Counter
+
+    def symbols(body: str) -> list[str]:
+        masked = _masked_code(body)
+        toks = re.findall(r"[^\s()\[\]{}\"';,`]+", masked)
+        out = []
+        for t in toks:
+            if re.fullmatch(r"-?(?:\d+\.?\d*|\.\d+)", t) or t in ("#t", "#f"):
+                continue
+            if t in _SPECIAL_CALLS or t in ("lambda", "begin", "cond", "if", "let", "let*", "letrec", "loop",
+                                            "and", "or", "not", "quote", "define", "set!", "while", "else"):
+                continue
+            out.append(t)
+        return out
+
+    gsym, asym = Counter(symbols(gold_body)), Counter(symbols(answer_body))
+    sym_missing = sorted((gsym - asym).elements())
+    sym_extra = sorted((asym - gsym).elements())
+
+    gs, as_ = Counter(g_str), Counter(a_str)
+    str_missing = sorted((gs - as_).elements())
+    str_extra = sorted((as_ - gs).elements())
+    gnum, anum = Counter(numbers(gold_body)), Counter(numbers(answer_body))
+    num_missing = sorted((gnum - anum).elements())
+    num_extra = sorted((anum - gnum).elements())
+
+    def calls_muts(body: str):
+        calls: Counter = Counter()
+        muts: Counter = Counter()
+        try:
+            tree = read_sexpr(body)
+        except Exception:  # noqa: BLE001
+            return calls, muts
+        for node in _flatten_sexpr(tree):
+            if not node or not isinstance(node[0], str):
+                continue
+            head = node[0]
+            if head in ("'", "`", ","):
+                continue
+            if head in _MUT_OPS and len(node) >= 2:
+                target = node[1]
+                if isinstance(target, str):
+                    muts[(head, target)] += 1
+                else:
+                    muts[(head, "<expr>")] += 1
+            if head not in _SPECIAL_CALLS and not re.fullmatch(r"[-+]?(?:\d+\.?\d*|\.\d+)", head):
+                calls[head] += 1
+        return calls, muts
+
+    gc, gm = calls_muts(gold_body)
+    ac, am = calls_muts(answer_body)
+    call_missing = sorted((gc - ac).elements())
+    call_extra = sorted((ac - gc).elements())
+    mut_missing = sorted(f"{h} {t}" for (h, t) in (gm - am).elements())
+    mut_extra = sorted(f"{h} {t}" for (h, t) in (am - gm).elements())
+    # string <-> quoted symbol swaps (e.g. hash key "id" written as 'id)
+    sym_str = sorted((set(str_missing) & a_q) | (set(str_extra) & g_q))
+    suspicious = {
+        "string_diff": ({"missing": str_missing[:12], "extra": str_extra[:12]}
+                        if str_missing or str_extra else {}),
+        "number_diff": ({"missing": num_missing[:12], "extra": num_extra[:12]}
+                        if num_missing or num_extra else {}),
+        "call_diff": ({"missing": call_missing[:12], "extra": call_extra[:12]}
+                      if call_missing or call_extra else {}),
+        "mutation_diff": ({"missing": mut_missing[:12], "extra": mut_extra[:12]}
+                          if mut_missing or mut_extra else {}),
+        "symbol_string_diff": ({"keys": sym_str[:12]} if sym_str else {}),
+        "symbol_diff": ({"missing": sym_missing[:12], "extra": sym_extra[:12]}
+                        if sym_missing or sym_extra else {}),
+    }
+    suspect = any(bool(v) for v in suspicious.values())
+    return {"suspect": suspect, "exact": False, **suspicious}
+
+
+def tier_of(behavior: dict | None, audit: dict | None, exact: bool = False) -> str:
+    """Offline/SFT tier: keep_strong | keep_weak | keep_suspect | rollback."""
+    if exact:
+        return "keep_strong"
+    status = str((behavior or {}).get("status") or "")
+    if status == "fail":
+        return "rollback"
+    if status == "no-signal":
+        return "keep_weak"
+    if status == "pass":
+        return "keep_suspect" if (audit or {}).get("suspect") else "keep_strong"
+    return "rollback"
+
+
+TIER_LABEL = {"keep_strong": "KEEP", "keep_weak": "KEEP_WEAK", "keep_suspect": "KEEP_SUSPECT", "rollback": "ROLLBACK"}
+
+
 def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]] | None = None,
          hole: str | None = None) -> dict:
     """Behavior verdict for one fill. `fill_src` is the prompt source (context with the hole)."""
@@ -629,16 +816,22 @@ def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]]
                 continue
             st["compared"] += 1
             is_result = key.startswith("@@R")
+            is_side = key.startswith("@@S")
             if is_result and not _is_err(va):
                 st["useful"] += 1
-            if not _is_err(va):
-                distinct.add(va if is_result else key.split(":", 1)[1] + "=" + va)
+            if is_result and not _is_err(va):
+                distinct.add(va)
+            elif key.startswith("@@W") and not _is_err(va):
+                distinct.add(key.split(":", 1)[1] + "=" + va)
             vb = b.get(key)
             if vb != va:
                 st["diff"] += 1
                 if first_diff is None:
-                    idx = int(key[3:].split(":")[0])
-                    args, sets = calls[idx]
+                    try:
+                        idx = int(key[3:].split(":")[0])
+                        args, sets = calls[idx]
+                    except Exception:  # noqa: BLE001
+                        args, sets = [], {}
                     first_diff = {"chunk": kind, "call": "(" + " ".join([c["name"]] + list(args)) + ")",
                                   "set": sets, "line": key, "want": va[:LINE_KEEP],
                                   "got": (vb if vb is not None else "<missing>")[:LINE_KEEP]}
@@ -646,9 +839,10 @@ def gate(c: dict, filled_body: str, fill_src: str, *, callsites: list[list[str]]
         useful += st["useful"]
         nondet += st["nondet"]
         chunks[kind] = st
+    audit = static_audit(c["body"], filled_body)
     rec = {"gate": GATE_VERSION, "params": plan["params"], "globals": watch, "kinds": plan["kinds"],
            "callsites": len(plan["callsite"]), "record_shape": plan["record_shape"], "limit_targets": plan["limit_targets"], "chunks": chunks, "compared": compared, "useful": useful,
-           "nondet": nondet, "distinct_outputs": len(distinct)}
+           "nondet": nondet, "distinct_outputs": len(distinct), "audit": audit}
     if first_diff:
         rec.update(status="fail", first_diff=first_diff)
     elif useful == 0:

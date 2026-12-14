@@ -87,3 +87,39 @@ new label is `ROLLBACK` is dropped from `accepted`, other label changes are appl
 finished define (`done.jsonl`, fsync'd), and `runs.jsonl`. Rerunning the same command skips finished
 defines; defines with an `INFRA` row run again. On MiniMax 2056 ("Token Plan 用量上限") the run stops
 without burning the remaining candidates (exit 6); `--write-partial` writes the finished defines as a round.
+
+## Offline cleaning (`behavior-v5`) and tiers (#97)
+
+`behavior-v5` adds a static audit to the differential gate: string literals, numeric constants,
+string-vs-symbol keys, called-function sets (dropped/extra calls), mutation targets (`set!`,
+`hash-set!`, `vector-set!`) and free symbol changes, plus output capture for display/log side
+effects.  Offline re-judging (`scripts/rejudge_behavior.py`) writes one verdict per judged fill
+into `data/synth/rejudge/behavior-v5/<round>/verdicts.jsonl` and assigns a tier:
+
+- `keep_strong` (`KEEP`): exact gold body, or behavior pass with a clean static audit.
+- `keep_weak` (`KEEP_WEAK`): no behavior signal (all-err / constant-output / nothing-ran).
+- `keep_suspect` (`KEEP_SUSPECT`): behavior pass but literal/call/mutation/symbol diff flagged.
+- `rollback` (`ROLLBACK`): behavior fail or not applied.
+
+`scripts/synth_store.py expand` overlays the newest gate (numeric version); SFT export drops
+`KEEP_WEAK` / `KEEP_SUSPECT` from positives and can write them separately with `--weak-out`.
+Aggregate evidence is in `data/synth/rejudge/behavior-v5/report.json`.
+
+## Repair tasks, sampling and DPO pairs (#98, #99)
+
+`--tasks repair` with `--repair-pool <jsonl>` (built by `scripts/repair_tasks.py`) poses
+`bad function + symptom-only intent -> repair rebind`.  Symptoms come from differential probes;
+gold is the original function.  The judge uses the v5 tier rules; no behavior signal never counts
+as a strong positive.
+
+`--samples N` (default 1) samples each prompt N times per round with temperatures from
+`--sample-temperatures` (recorded as `meta.prompt_id`, `meta.sample_index`, `meta.sample_params`).
+`scripts/export_dpo.py` extracts same-prompt `{system, prompt, chosen, rejected}` pairs where
+chosen is `keep_strong` and rejected is another attempt of the same prompt; pairs are checked
+against the frozen repair eval for zero overlap.
+
+## Unified system prompt
+
+One prompt is shared by synth generation, SFT export and eval baselines:
+`scripts/prompt.py` (`SYSTEM_CONTRACT.strip() + "\n" + EXAMPLE`).  Its sha256 is recorded in
+round summaries, export manifests, eval baselines and `data/synth/rejudge/behavior-v5/report.json`.

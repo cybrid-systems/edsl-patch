@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from collections import Counter, defaultdict
 
-from edsl_patch import SYSTEM_CONTRACT, PatchError, validate_patch
+from edsl_patch import PatchError, validate_patch
+from prompt import SYSTEM_PROMPT, system_prompt_sha256
 from parse_aura import MAX_FOCUS_CHARS, code_symbols, extract_defines, iter_top_forms
 
 
@@ -51,7 +52,7 @@ def to_sft(sample: dict) -> dict:
         user += "\nobserve: " + json.dumps(observe, ensure_ascii=False)
     return {
         "messages": [
-            {"role": "system", "content": SYSTEM_CONTRACT.strip()},
+            {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user},
             {"role": "assistant", "content": json.dumps(target, ensure_ascii=False)},
         ]
@@ -275,6 +276,25 @@ def is_farm_path(path: Path) -> bool:
     return "farm" in path.name.lower()
 
 
+def cleaned_tier(sample: dict) -> str:
+    """Exported synth tier: strong | weak | suspect | auxiliary. Non-synth rows are strong."""
+    meta = sample.get("meta") or {}
+    verify = sample.get("verify") or {}
+    label = str(verify.get("label") or sample.get("label") or "KEEP")
+    task = meta.get("synth_task")
+    if label == "KEEP_WEAK":
+        return "weak"
+    if label == "KEEP_SUSPECT":
+        return "suspect"
+    if task and task not in ("locate", "deps", "fill", "repair"):
+        return "auxiliary"
+    if task in ("locate", "deps"):
+        return "auxiliary"
+    if task in ("fill", "repair"):
+        return "strong"
+    return "strong"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
@@ -307,6 +327,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="write export counts and source paths as JSON",
     )
+    p.add_argument(
+        "--weak-out",
+        type=Path,
+        default=None,
+        help="write KEEP_WEAK / KEEP_SUSPECT synth rows separately (never as SFT positives)",
+    )
     args = p.parse_args(argv)
 
     srcs = list(args.src) if args.src else [p for p in DEFAULT_SRC if p.is_file()]
@@ -321,6 +347,8 @@ def main(argv: list[str] | None = None) -> int:
     other_kept = 0
     seen_pairs: set[tuple[str, str]] = set()
     dyn_counts: dict[tuple[str, str], int] = defaultdict(int)
+    weak_rows: dict[str, list[dict]] = {"weak": [], "suspect": []}
+    tier_counts: dict[str, int] = defaultdict(int)
     for path in srcs:
         farm = is_farm_path(path)
         farm_n = 0
@@ -336,6 +364,22 @@ def main(argv: list[str] | None = None) -> int:
             sample = json.loads(line)
             why = drop_reason(sample)
             if why:
+                skipped += 1
+                continue
+            tier = cleaned_tier(sample)
+            tier_counts[tier] += 1
+            if tier in ("weak", "suspect"):
+                # KEEP_WEAK / KEEP_SUSPECT are never SFT positives; keep_weak can be exported separately.
+                if args.weak_out is not None:
+                    try:
+                        wrow = to_sft(sample)
+                        wrow["tier"] = tier
+                        wrow["meta"] = {"synth_task": (sample.get("meta") or {}).get("synth_task"),
+                                        "name": (sample.get("meta") or {}).get("name"),
+                                        "label": (sample.get("verify") or {}).get("label") or sample.get("label")}
+                        weak_rows[tier].append(wrow)
+                    except PatchError:
+                        pass
                 skipped += 1
                 continue
             src_txt = (sample.get("input") or {}).get("source") or ""
@@ -467,6 +511,10 @@ def main(argv: list[str] | None = None) -> int:
                     "difficulty_tiers": dict(Counter(str((r.get("difficulty") or {}).get("tier")) for r in rows)),
                     "test_status": dict(Counter(str(r.get("test_status")) for r in rows)),
                     "weight_sum": round(sum(float(r.get("weight", 1.0)) for r in rows), 3),
+                    "system_prompt_sha256": system_prompt_sha256(),
+                    "tiers_before_filter": dict(tier_counts),
+                    "dropped_keep_weak": tier_counts.get("weak", 0),
+                    "dropped_keep_suspect": tier_counts.get("suspect", 0),
                 },
                 indent=2,
             )
@@ -480,6 +528,13 @@ def main(argv: list[str] | None = None) -> int:
             row = dict(row)
             row.pop("_bucket", None)
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    if args.weak_out is not None:
+        args.weak_out.parent.mkdir(parents=True, exist_ok=True)
+        with args.weak_out.open("w", encoding="utf-8") as f:
+            for tier in ("weak", "suspect"):
+                for row in weak_rows[tier]:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(f"export: {sum(len(v) for v in weak_rows.values())} weak/suspect rows -> {args.weak_out}")
     print(f"export: {len(rows)} sft rows ({skipped} skipped) -> {args.out}")
     return 0 if rows else 1
 

@@ -1,0 +1,16 @@
+{
+  "files": {
+    "verdicts.jsonl": {
+      "bytes": 22671,
+      "rows": 15,
+      "sha256": "dc94d349c5659d77d869d27bb54da19dba7e01776bccf907dd7959cff614dd95"
+    },
+    "summary.json": {
+      "bytes": 932,
+      "rows": 46,
+      "sha256": "5ce1b1255c282ea6ded3303ab05221c9633866a93ef0ec218765707606f6af4e"
+    }
+  },
+  "source_round": "data/synth/pilot1",
+  "command": "python3 scripts/rejudge_behavior.py data/synth/pilot1 --repo-root <checkouts>"
+}

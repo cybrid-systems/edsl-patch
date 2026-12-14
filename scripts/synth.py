@@ -41,16 +41,18 @@ from edsl_patch import ILLEGAL_HINTS, SYSTEM_CONTRACT, PatchError, validate_patc
 from export_sft import dedupe_context  # noqa: E402
 from parse_aura import bodies_equivalent, code_symbols, lambda_param_form, lambda_params, patch_for  # noqa: E402
 from pipeline.intent import load_minimax  # noqa: E402
+from pipeline.baseline import load_endpoint  # noqa: E402
 from pipeline.context import RepoIndex, build_context  # noqa: E402
 from pipeline.label import load_check  # noqa: E402
 from pipeline.report import ABS  # noqa: E402
 from synth_store import StoreError, context_id, write_round  # noqa: E402
-from behavior_gate import callsite_args, repo_texts  # noqa: E402
+from behavior_gate import TIER_LABEL, callsite_args, repo_texts, tier_of  # noqa: E402
 from behavior_gate import gate as behavior_gate_v2  # noqa: E402
 from pipeline.units import is_harness, ls_aura, top_forms  # noqa: E402
 from parse_aura import MAX_FOCUS_CHARS  # noqa: E402
 
 TASKS = ("locate", "deps", "fill")
+ALL_TASKS = TASKS + ("repair",)
 DEFAULT_MODEL = "MiniMax-M4"
 
 DESCRIBE = """Language: Aura (a Scheme dialect). Here is one function definition:
@@ -336,13 +338,7 @@ def leaks_name(text: str, name: str) -> bool:
     return re.search(r"(?<![\w:*!?<>=/+-])" + re.escape(name) + r"(?![\w:*!?<>=/+-])", text) is not None
 
 
-# One worked example appended to the contract: the teacher must emit kind+op on every step.
-EXAMPLE = (
-    'Example answer: [{"kind":"query","op":"find","name":"f"},{"kind":"query","op":"def-use","name":"g"},'
-    '{"kind":"synthesis","op":"rebind","name":"f","body":"(lambda (x) (g x))","summary":"why"}]'
-    "\nEvery find / def-use must name a define that exists in this file; builtins and stdlib functions "
-    "are not queryable (an empty query fails the whole patch)."
-)
+from prompt import EXAMPLE, SYSTEM_PROMPT, system_prompt_sha256  # noqa: E402
 
 
 def task_prompt(task: str, c: dict, desc: str) -> tuple[str, str]:
@@ -358,6 +354,11 @@ def task_prompt(task: str, c: dict, desc: str) -> tuple[str, str]:
             f"Find every define in this file that {c['name']} calls directly. Emit find {c['name']}, then one "
             f"def-use query per directly called define, then rebind {c['name']} with its body unchanged except "
             "for a leading ; comment listing those defines."
+        )
+    elif task == "repair":
+        src = c.get("bad_source") or c["source"]
+        intent = c.get("symptom") or (
+            f"Symptom: {c['name']} returns a wrong result on valid inputs; a differential probe reports a mismatch."
         )
     else:
         hole = f"(define {c['name']} (lambda {lambda_param_form(c['body'])} #f))"
@@ -379,7 +380,7 @@ def judge(task: str, c: dict, patch: list[dict], src: str, timeout: int) -> dict
     if last.get("kind") != "synthesis" or last.get("op") != "rebind":
         v["reason"] = "not-rebind"
         return v
-    if task in ("locate", "deps") and last["name"] != c["name"]:
+    if task in ("locate", "deps", "repair") and last["name"] != c["name"]:
         v["reason"] = "wrong-target"
         v["detail"] = {"want": c["name"], "got": last.get("name")}
         return v
@@ -416,25 +417,36 @@ def judge(task: str, c: dict, patch: list[dict], src: str, timeout: int) -> dict
         v["reason"] = "host-error:" + str(e)[:120]
         v["detail"] = str(e)[:4000]
         return v
-    if task == "fill":
+    if task in ("fill", "repair"):
         v["exact"] = bodies_equivalent(last["body"], c["body"])
         if last["name"] != c["name"]:
             v["reason"] = "wrong-target"
             v["detail"] = {"want": c["name"], "got": last.get("name")}
             return v
-        bg = ({"status": "pass", "why": "exact"} if v["exact"]
-              else behavior_gate_v2(c, last["body"], src, callsites=c.get("callsites")))
+        if v["exact"]:
+            bg = {"status": "pass", "why": "exact"}
+        elif task == "repair":
+            gold_c = {"name": c["name"], "body": c["body"], "source": c.get("gold_source") or c["source"]}
+            bad_hole = f"(define {c['name']} {c.get('bad_body', '')})"
+            bg = behavior_gate_v2(gold_c, last["body"], src, callsites=c.get("callsites"), hole=bad_hole)
+        else:
+            bg = behavior_gate_v2(c, last["body"], src, callsites=c.get("callsites"))
         v["behavior"] = bg
         if bg["status"] == "fail":
             v["reason"] = "behavior-diff"
             return v
+        if task == "repair":
+            from behavior_gate import static_audit
+            audit = bg.get("audit") or static_audit(c["body"], last["body"])
+            v["tier"] = tier_of(bg, audit, exact=bool(v.get("exact")))
+            v["audit"] = audit
     v["pass"] = True
     return v
 
 
 def _test_of(task: str, v: dict) -> dict:
     """locate/deps keep the body, so the host gate is the whole check; fill carries the behavior gate."""
-    if task != "fill":
+    if task not in ("fill", "repair"):
         return {"status": "pass", "runs": [], "kind": "body-unchanged"}
     bg = v.get("behavior") or {}
     if bg.get("why") == "exact":  # body equivalent to gold: no behavior run, so no gate to name
@@ -453,86 +465,131 @@ def label_of(task: str, v: dict) -> str:
         return "DROP"  # the teacher never saw a task: no proposal to learn from
     if not v.get("pass"):
         return "ROLLBACK"
-    if task == "fill" and (v.get("behavior") or {}).get("status") == "no-signal":
-        return "KEEP_WEAK"
+    if task in ("fill", "repair"):
+        bg = v.get("behavior") or {}
+        if v.get("exact") or bg.get("why") == "exact":
+            return "KEEP"
+        audit = bg.get("audit") if isinstance(bg.get("audit"), dict) else v.get("audit")
+        tier = v.get("tier") or tier_of(bg, audit, exact=False)
+        return TIER_LABEL.get(tier, "KEEP")
     return "KEEP"
 
 
-def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dict, host: dict | None = None) -> list[dict]:
+def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dict, host: dict | None = None,
+            samples: int = 1, sample_temperatures: tuple[float, ...] = (0.2,)) -> list[dict]:
     """Every task on one define. Each row is a full trajectory: prompt by reference (context_id + hole),
     the untruncated completion, the parsed patch, the Aura verdict with its detail, and API info."""
     out = []
     dinfo: dict = {}
-    # M4 can think past 8k tokens even for one sentence; a cut-off describe leaves no task at all.
-    desc, dt = chat(cfg, [{"role": "user", "content": DESCRIBE.format(form=c["form"][:4000])}], usage,
-                    max_tokens=16000, temperature=0.2, info=dinfo)
-    desc = " ".join(desc.replace("`", "").split())
+    desc = ""
+    dt = 0.0
+    if any(t != "repair" for t in tasks):
+        # M4 can think past 8k tokens even for one sentence; a cut-off describe leaves no task at all.
+        desc, dt = chat(cfg, [{"role": "user", "content": DESCRIBE.format(form=c["form"][:4000])}], usage,
+                        max_tokens=16000, temperature=0.2, info=dinfo)
+        desc = " ".join(desc.replace("`", "").split())
     cid = context_id(c["source"])
     desc_failed = None
-    if not desc:
-        desc_failed = ("api-error" if dinfo.get("error") else
-                       "truncated" if dinfo.get("finish_reason") == "length" else "empty")
-    elif leaks_name(desc, c["name"]):
-        desc_failed = "leaks-name"
+    if any(t != "repair" for t in tasks):
+        if not desc:
+            desc_failed = ("api-error" if dinfo.get("error") else
+                           "truncated" if dinfo.get("finish_reason") == "length" else "empty")
+        elif leaks_name(desc, c["name"]):
+            desc_failed = "leaks-name"
+    form_key = c.get("form") or (c["name"] + "\0" + str(c.get("bad_body") or ""))
     for task in tasks:
         src, intent = task_prompt(task, c, desc or "?")
-        info: dict = {}
-        text, lat = "", 0.0
-        patch = None
-        if desc_failed:
-            v = {"pass": False, "schema_ok": False, "reason": "describe-failed:" + desc_failed,
-                 "infra": desc_failed == "api-error", "detail": dinfo.get("error") or desc[:400]}
-        else:
-            user = src.strip() + "\nintent: " + intent
-            text, lat = chat(
-                cfg,
-                [{"role": "system", "content": SYSTEM_CONTRACT.strip() + "\n" + EXAMPLE}, {"role": "user", "content": user}],
-                usage,
-                max_tokens=24000 if task == "fill" else 16000,
-                info=info,
-            )
-            if not text and info.get("error"):
-                v = {"pass": False, "schema_ok": False, "reason": "api-error", "infra": True, "detail": info["error"]}
+        base_prompt_id = "syn-" + task + "-" + hashlib.sha256((form_key + task).encode()).hexdigest()[:12]
+        for si in range(max(1, samples)):
+            temp = sample_temperatures[si % len(sample_temperatures)] if sample_temperatures else 0.2
+            info: dict = {}
+            text, lat = "", 0.0
+            patch = None
+            if task == "repair":
+                user = src.strip() + "\nintent: " + intent
+                text, lat = chat(
+                    cfg,
+                    [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+                    usage,
+                    max_tokens=24000,
+                    temperature=temp,
+                    info=info,
+                )
+                if not text and info.get("error"):
+                    v = {"pass": False, "schema_ok": False, "reason": "api-error", "infra": True, "detail": info["error"]}
+                else:
+                    try:
+                        patch = parse_array(text)
+                        v = judge(task, c, patch, src, timeout)
+                    except (PatchError, json.JSONDecodeError, TypeError) as e:
+                        why = "truncated" if info.get("finish_reason") == "length" else "parse"
+                        patch = None
+                        v = {"pass": False, "schema_ok": False, "reason": why + ":" + str(e)[:80], "detail": str(e)[:2000]}
+            elif desc_failed:
+                v = {"pass": False, "schema_ok": False, "reason": "describe-failed:" + desc_failed,
+                     "infra": desc_failed == "api-error", "detail": dinfo.get("error") or desc[:400]}
             else:
-                try:
-                    patch = parse_array(text)
-                    v = judge(task, c, patch, src, timeout)
-                except (PatchError, json.JSONDecodeError, TypeError) as e:
-                    why = "truncated" if info.get("finish_reason") == "length" else "parse"
-                    patch = None
-                    v = {"pass": False, "schema_ok": False, "reason": why + ":" + str(e)[:80], "detail": str(e)[:2000]}
-        rid = "syn-" + task + "-" + hashlib.sha256((c["form"] + task).encode()).hexdigest()[:12]
-        label = label_of(task, v)
-        inp: dict = {"context_id": cid, "intent": intent}
-        if task == "fill":
-            inp["hole"] = {"start": c["start"], "end": c["end"],
-                           "text": f"(define {c['name']} (lambda {lambda_param_form(c['body'])} #f))"}
-        meta = {"synth_task": task, "name": c["name"], "gold_callees": c["callees"], "origin": c["origin"],
-                "teacher": cfg["model"], "gold_body": c["body"], "repo": c.get("repo"), "host": host}
-        out.append({
-            "id": rid,
-            "task": task,
-            "name": c["name"],
-            "repo": c.get("repo"),
-            "context_id": cid,
-            "label": label,
-            "latency": round(lat + (dt if task == tasks[0] else 0), 2),
-            "input": inp,
-            "describe": {"text": desc, "api": dinfo},
-            "completion": text,
-            "target": patch,
-            "verify": v,
-            "api": info,
-            "meta": meta,
-            "sample": {
+                user = src.strip() + "\nintent: " + intent
+                text, lat = chat(
+                    cfg,
+                    [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+                    usage,
+                    max_tokens=24000 if task == "fill" else 16000,
+                    temperature=temp,
+                    info=info,
+                )
+                if not text and info.get("error"):
+                    v = {"pass": False, "schema_ok": False, "reason": "api-error", "infra": True, "detail": info["error"]}
+                else:
+                    try:
+                        patch = parse_array(text)
+                        v = judge(task, c, patch, src, timeout)
+                    except (PatchError, json.JSONDecodeError, TypeError) as e:
+                        why = "truncated" if info.get("finish_reason") == "length" else "parse"
+                        patch = None
+                        v = {"pass": False, "schema_ok": False, "reason": why + ":" + str(e)[:80], "detail": str(e)[:2000]}
+            info["temperature"] = temp
+            rid = base_prompt_id if max(1, samples) == 1 else f"{base_prompt_id}-s{si}"
+            label = label_of(task, v)
+            inp: dict = {"context_id": cid, "intent": intent}
+            if task == "fill":
+                inp["hole"] = {"start": c["start"], "end": c["end"],
+                               "text": f"(define {c['name']} (lambda {lambda_param_form(c['body'])} #f))"}
+            meta = {"synth_task": task, "name": c["name"], "gold_callees": c.get("callees", []),
+                    "origin": c["origin"], "teacher": cfg["model"], "gold_body": c["body"],
+                    "repo": c.get("repo"), "host": host,
+                    "prompt_id": base_prompt_id, "sample_index": si,
+                    "sample_params": {"temperature": temp, "max_tokens": 24000 if task in ("fill", "repair") else 16000}}
+            if task == "repair":
+                meta.update({"bad_body": c.get("bad_body"), "symptom": c.get("symptom"),
+                             "source_type": c.get("source_type"), "injection_type": c.get("injection_type"),
+                             "commit": c.get("commit")})
+            out.append({
                 "id": rid,
-                "input": dict(inp),
+                "prompt_id": base_prompt_id,
+                "task": task,
+                "name": c["name"],
+                "repo": c.get("repo"),
+                "context_id": cid,
+                "label": label,
+                "latency": round(lat + (dt if task == tasks[0] and si == 0 else 0), 2),
+                "input": inp,
+                "describe": {"text": desc or c.get("symptom") or "", "api": dinfo},
+                "completion": text,
                 "target": patch,
-                "verify": {"apply_ok": v.get("apply_ok", False), "label": label,
-                           "test": _test_of(task, v), "synth": v},
+                "verify": v,
+                "api": info,
                 "meta": meta,
-            },
-        })
+                "sample": {
+                    "id": rid,
+                    "prompt_id": base_prompt_id,
+                    "input": dict(inp),
+                    "target": patch,
+                    "verify": {"apply_ok": v.get("apply_ok", False), "label": label,
+                               "test": _test_of(task, v), "synth": v},
+                    "meta": meta,
+                },
+            })
     return out
 
 
@@ -632,13 +689,28 @@ def summarize(results: list[dict], tasks: tuple[str, ...]) -> dict:
             b = st["by_repo"].setdefault(str(r.get("repo")), {"n": 0, "pass": 0})
             b["n"] += 1
             b["pass"] += 1 if r["verify"].get("pass") else 0
-        if t == "fill":
+        if t in ("fill", "repair"):
             beh: dict[str, int] = {}
             for r in rs:
                 if "behavior" in r["verify"]:
                     k = r["verify"]["behavior"]["status"]
                     beh[k] = beh.get(k, 0) + 1
             st["behavior"] = beh
+        if t == "repair":
+            st["by_source"] = {}
+            st["by_injection"] = {}
+            for r in rs:
+                m = r.get("meta") or {}
+                src = str(m.get("source_type"))
+                b = st["by_source"].setdefault(src, {"n": 0, "pass": 0, "tiers": {}})
+                b["n"] += 1
+                b["pass"] += 1 if r["verify"].get("pass") else 0
+                b["tiers"][r["label"]] = b["tiers"].get(r["label"], 0) + 1
+                if src == "injection":
+                    it = str(m.get("injection_type"))
+                    ib = st["by_injection"].setdefault(it, {"n": 0, "pass": 0})
+                    ib["n"] += 1
+                    ib["pass"] += 1 if r["verify"].get("pass") else 0
     return out
 
 
@@ -651,7 +723,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n", type=int, default=20, help="defines to sample")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--tasks", default=",".join(TASKS))
+    p.add_argument("--repair-pool", type=Path, default=None,
+                   help="jsonl of repair candidates (bad context + symptom + gold body), for --tasks repair")
     p.add_argument("--model", default=None, help=f"default: MINIMAX_MODEL from the env file, else {DEFAULT_MODEL}")
+    p.add_argument("--provider", default="minimax", help="minimax | deepseek | openai-compatible")
+    p.add_argument("--base-url", default=None)
+    p.add_argument("--key-file", type=Path, default=None)
+    p.add_argument("--samples", type=int, default=1, help="samples per prompt (>=1; use 2+ for DPO pairs)")
+    p.add_argument("--sample-temperatures", default="0.2,0.7,1.0,1.2",
+                   help="comma-separated temperatures cycled across samples")
     p.add_argument("--workers", default="auto", help="int, or auto (CPU load + free memory)")
     p.add_argument("--timeout", type=int, default=60)
     p.add_argument("--min-body", type=int, default=80)
@@ -667,11 +747,26 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--write-partial", action="store_true",
                    help="run nothing: write the round from the defines already finished (e.g. API quota ran out)")
     args = p.parse_args(argv)
-    cfg = load_minimax()
+    cfg = None
+    if args.provider == "minimax" and not args.key_file and not args.base_url:
+        cfg = load_minimax()
     if not cfg:
-        print("synth: no MiniMax config", file=sys.stderr)
+        cfg = load_endpoint(args.provider, base_url=args.base_url, model=args.model,
+                            key_file=str(args.key_file) if args.key_file else None)
+    if not cfg:
+        print(f"synth: no {args.provider} config/key found", file=sys.stderr)
         return 2
     cfg["model"] = args.model or cfg.get("model") or DEFAULT_MODEL
+    if args.samples < 1:
+        print("synth: --samples must be >= 1", file=sys.stderr)
+        return 2
+    try:
+        sample_temps = tuple(float(x) for x in args.sample_temperatures.split(",") if x.strip())
+    except ValueError:
+        print("synth: bad --sample-temperatures", file=sys.stderr)
+        return 2
+    if not sample_temps:
+        sample_temps = (0.2,)
     try:
         from synth_store import refuse_existing
 
@@ -700,16 +795,20 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def build_pool(args, workers: int):
-    rows = [json.loads(l) for path in args.pool for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    pool = candidates(rows, args.min_body, args.max_body)
     pool_stats = []
     t_pool = time.time()
-    for repo in args.repo:
-        got, st = repo_candidates(repo, args.per_repo_cap, args.seed, args.min_body, args.max_body,
-                                  min(workers, max(2, (os.cpu_count() or 4) // 2)))
-        print("synth: pool " + json.dumps(st), flush=True)
-        pool += got
-        pool_stats.append(st)
+    if getattr(args, "repair_pool", None):
+        pool = [json.loads(l) for l in args.repair_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
+        pool_stats.append({"repair_pool": str(args.repair_pool), "candidates": len(pool)})
+    else:
+        rows = [json.loads(l) for path in args.pool for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        pool = candidates(rows, args.min_body, args.max_body)
+        for repo in args.repo:
+            got, st = repo_candidates(repo, args.per_repo_cap, args.seed, args.min_body, args.max_body,
+                                      min(workers, max(2, (os.cpu_count() or 4) // 2)))
+            print("synth: pool " + json.dumps(st), flush=True)
+            pool += got
+            pool_stats.append(st)
     pool_sec = round(time.time() - t_pool, 1)
     prior = prior_keys(args.exclude)
     seen: set[str] = set()
@@ -787,7 +886,7 @@ def usage_of(results: list[dict]) -> dict:
 
 def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_pool: int, dedup: dict,
               pool_sec: float, pool_stats: list) -> int:
-    tasks = tuple(t for t in args.tasks.split(",") if t in TASKS)
+    tasks = tuple(t for t in args.tasks.split(",") if t in ALL_TASKS)
     usage: dict = {}
     t0 = time.time()
     lock = threading.Lock()
@@ -809,7 +908,8 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
     def one(c):
         if _quota_out.is_set():
             return []
-        rs = run_one(cfg, c, tasks, args.timeout, usage, args.host_label)
+        rs = run_one(cfg, c, tasks, args.timeout, usage, args.host_label,
+                     samples=args.samples, sample_temperatures=sample_temps)
         if _quota_out.is_set() and any(r["label"] == "INFRA" for r in rs):
             return []  # not recorded: this define runs again on resume
         with lock:
@@ -852,8 +952,10 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
         ctx.setdefault(cid, {"context_id": cid, "repo": c.get("repo"), "origin": c.get("origin"), "source": c["source"]})
     results, dropped = scrub_rows(results)
     attempts = [{k: v for k, v in r.items() if k != "sample"} for r in results]
-    accepted = [r["sample"] for r in results if r["label"] in ("KEEP", "KEEP_WEAK")]
-    summary = {"model": cfg["model"], "host": args.host_label, "pool_candidates": n_pool, "pool_dedup": dedup,
+    accepted = [r["sample"] for r in results if r["label"].startswith("KEEP")]
+    summary = {"model": cfg["model"], "host": args.host_label, "system_prompt_sha256": system_prompt_sha256(),
+               "samples_per_prompt": args.samples, "sample_temperatures": list(sample_temps),
+               "pool_candidates": n_pool, "pool_dedup": dedup,
                "pool_sec": pool_sec, "pool_repos": pool_stats, "defines": len(written), "defines_planned": len(cands), "workers": workers,
                "wall_sec": round(wall, 1), "runs": len((state / "runs.jsonl").read_text().splitlines()), "usage": usage, "contexts": len(ctx),
                "attempts": len(attempts), "accepted": len(accepted), "dropped_abs_path": dropped}
