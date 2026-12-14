@@ -13,13 +13,15 @@
   "asset_url": "https://github.com/cybrid-systems/aura/releases/download/nightly/aura-588e2fde8-r47290909663-a1-linux-x86_64.tar.gz",
   "asset_sha256": "deda72a2c5edd93d04077fbe5a1f6f30ffec43071b92e94a61559309318408b9",
   "bin_sha256": [
-    "dc7605d167a286209ea42d578d41280d5f6458d398ef792e6bb81efc4db2f9c5"
+    "dc7605d167a286209ea42d578d41280d5f6458d398ef792e6bb81efc4db2f9c5",
+    "13164904b1e146988353ae8327dad3ceb290c761b3d93c82a69e8663f5791e7f"
   ],
   "launcher_sha256": [
     "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302"
   ],
   "rt_tree_sha256": [
-    "76609c3d72c259e4f4e1e430eef219c79a87689be82b857b46bc3c6784eae49b"
+    "76609c3d72c259e4f4e1e430eef219c79a87689be82b857b46bc3c6784eae49b",
+    "aee2b87bc18b17c18c8fbb2a8aa350c9d0dd84a06a4109872d861c83d6385b82"
   ],
   "lib_std_tree_sha256": "055eb2e8f8e7b1468bf68cc6fa864061573d389b08f44ff29b59b3e6f2dd109f",
   "run": "native: AURA_BIN=<unpacked>/bin/aura (sh launcher; runs libexec/aura on the bundled rt/ld.so, host glibc does not matter). docker: the image above, pinned by digest.",
@@ -35,5 +37,9 @@
     ],
     "build": "cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DAURA_ENABLE_GCC_ICE_WORKAROUND=ON -DAURA_ENABLE_GIT=ON -DAURA_ENABLE_M4=ON -DAURA_ENABLE_STRATEGY=ON -DAURA_ENABLE_SYNTHESIZE=ON -DAURA_ENABLE_TCP=ON -DAURA_PRODUCTION_PACK=ON -DAURA_LINK_JOBS=1; ninja -C build aura (image ghcr.io/cybrid-systems/dev:v1.0.9)",
     "why": "no common ancestor with Aura main (#45)"
-  }
+  },
+  "asset_arm64": "aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+  "asset_url_arm64": "https://github.com/cybrid-systems/aura/releases/download/nightly/aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+  "asset_sha256_arm64": "a02b3237f64d3bb68d77d03448d8e7ea86173fec38af23712829e058ac6734cd",
+  "lib_std_tree_sha256_arm64": "101719ac0348d402ae01897d0064700c647568b4edc59987056425b3bf8de09a"
 }

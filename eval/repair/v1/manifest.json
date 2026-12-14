@@ -1,0 +1,772 @@
+{
+  "version": "v1",
+  "frozen": true,
+  "created": "2026-12-14T19:45:50+0800",
+  "command": "python3 scripts/eval_repair.py build --out eval/repair/v1",
+  "files": {
+    "eval.jsonl": {
+      "bytes": 828219,
+      "rows": 220,
+      "sha256": "370838017b03bc5ea62fe92a1fd47fb6f7058daa9e5915968a32e9b1d039e010"
+    },
+    "dedup-report.json": {
+      "sha256": "5216cbff303f6c5cecb9c8f0d51298d79dd6a3fd915080109bd120631b0c2638"
+    }
+  },
+  "manifest": {
+    "version": "v1",
+    "eval": "eval.jsonl",
+    "count": 220,
+    "eval_sha256": "370838017b03bc5ea62fe92a1fd47fb6f7058daa9e5915968a32e9b1d039e010",
+    "source_repos": [
+      "aura-agents",
+      "aura-arena",
+      "aura-coder",
+      "aura-eac",
+      "aura-evolve",
+      "aura-film",
+      "aura-fx",
+      "aura-harness",
+      "aura-insight",
+      "aura-kernel-sink",
+      "aura-loading-prototype",
+      "aura-pad",
+      "aura-perf",
+      "aura-pg",
+      "aura-quant",
+      "aura-redis",
+      "aura-rl-sutton",
+      "aura-rocks",
+      "aura-rogue",
+      "aura-runner",
+      "aura-tetris",
+      "aura-type-pet"
+    ],
+    "by_source": {
+      "bugfix": 21,
+      "injection": 199
+    },
+    "by_repo": {
+      "aura-runner": 23,
+      "aura-type-pet": 23,
+      "aura-perf": 9,
+      "aura-coder": 1,
+      "aura-pad": 18,
+      "aura-rl-sutton": 2,
+      "aura-rocks": 2,
+      "aura-redis": 2,
+      "aura-loading-prototype": 6,
+      "aura-harness": 3,
+      "aura-tetris": 23,
+      "aura-fx": 23,
+      "aura-quant": 23,
+      "aura-film": 4,
+      "aura-eac": 23,
+      "aura-rogue": 6,
+      "aura-pg": 7,
+      "aura-arena": 5,
+      "aura-evolve": 8,
+      "aura-insight": 1,
+      "aura-agents": 7,
+      "aura-kernel-sink": 1
+    },
+    "by_injection": {
+      "boundary": 37,
+      "bool": 42,
+      "drop_call": 68,
+      "arithmetic": 50,
+      "comparison": 2
+    },
+    "training": {
+      "pairs": 6944,
+      "synth_files": 11812,
+      "pipeline_train_files": 122,
+      "raw_files": 1342
+    },
+    "training_key_count": 6944,
+    "dedup": {
+      "rule": "(define name, whitespace/comment-normalized lambda body) of eval target gold+bad bodies vs all defines touched by synth accepted+attempts, pipeline train, data/raw; zero intersection",
+      "training_intersection": 0,
+      "training_intersection_sample": [],
+      "internal": {
+        "input_rows": 287,
+        "kept": 287,
+        "internal_dups": 0
+      },
+      "source_filtered_train_hits": 15
+    },
+    "leak_check": {
+      "method": "template regex + gold-only string/number/symbol check",
+      "violations": 0
+    },
+    "manual_review": {
+      "n_reviewed": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "method": "seeded random sample (seed 95) of frozen eval rows; each row checked for symptom-only intent, no gold identifiers/literals, and gold patch fixing the reported probe difference",
+      "items": [
+        {
+          "id": "repair-dcc6ac9a3cd5aa",
+          "repo": "aura-runner",
+          "source_type": "injection",
+          "name": "resonance-has-tags?",
+          "commit": null,
+          "injection_type": "bool",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-a41797093d50f2",
+          "repo": "aura-pad",
+          "source_type": "injection",
+          "name": "pad:vi-report!",
+          "commit": null,
+          "injection_type": "bool",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-058b6c62779f02",
+          "repo": "aura-runner",
+          "source_type": "injection",
+          "name": "race-label",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-462d8eafeb40cc",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "P-dispatch-class",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-aa6406a78f516f",
+          "repo": "aura-runner",
+          "source_type": "bugfix",
+          "name": "rules-msg",
+          "commit": "74e9f837e21932eb85b4e874489602d14e6a4692",
+          "injection_type": null,
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-790ff2ff8c97df",
+          "repo": "aura-pad",
+          "source_type": "bugfix",
+          "name": "pad:tx-score-show!",
+          "commit": "4c1397119ec308211074efac8889760157eea87f",
+          "injection_type": null,
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-ff1b8c35a8b5ed",
+          "repo": "aura-tetris",
+          "source_type": "injection",
+          "name": "duel-gravity!",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-4dc5dddb733f28",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "arith",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-378ccb1c8fd46b",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "alloc!",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-2fad2914403d61",
+          "repo": "aura-evolve",
+          "source_type": "injection",
+          "name": "ql-body",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-7dbc693f507454",
+          "repo": "aura-type-pet",
+          "source_type": "injection",
+          "name": "evo:speed-bounds",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-1e5d4a4208e557",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "P-frame-areas",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-a3eaadb25a5988",
+          "repo": "aura-runner",
+          "source_type": "bugfix",
+          "name": "poll-llm!",
+          "commit": "74e9f837e21932eb85b4e874489602d14e6a4692",
+          "injection_type": null,
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-73331dcdb306b4",
+          "repo": "aura-eac",
+          "source_type": "injection",
+          "name": "P-extent",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-599cf1e1bf0a6d",
+          "repo": "aura-fx",
+          "source_type": "injection",
+          "name": "fmt3",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-cca7c67eac8288",
+          "repo": "aura-tetris",
+          "source_type": "injection",
+          "name": "fill-seq!",
+          "commit": null,
+          "injection_type": "boundary",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-f30887e84a0261",
+          "repo": "aura-type-pet",
+          "source_type": "injection",
+          "name": "game:boss-sticker!",
+          "commit": null,
+          "injection_type": "drop_call",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-fe000a3fd5287e",
+          "repo": "aura-arena",
+          "source_type": "injection",
+          "name": "ar:sim",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-0304689e707a7a",
+          "repo": "aura-runner",
+          "source_type": "injection",
+          "name": "music-degs",
+          "commit": null,
+          "injection_type": "bool",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        },
+        {
+          "id": "repair-a9ebd88b73767a",
+          "repo": "aura-type-pet",
+          "source_type": "injection",
+          "name": "game:weighted-pick",
+          "commit": null,
+          "injection_type": "arithmetic",
+          "symptom_only": true,
+          "no_gold_leak": true,
+          "gold_fixes_symptom": true,
+          "note": "intent only reports observed probe mismatch; gold body restores the gold probe output / child revision"
+        }
+      ]
+    },
+    "host": {
+      "aura_sha": "588e2fde86f306373653d8ce48bb335738831c80",
+      "bin_sha256": "13164904b1e146988353ae8327dad3ceb290c761b3d93c82a69e8663f5791e7f",
+      "launcher_sha256": "b3ca562316441637d9cc253185ab9b694c9e2fbf722ad1e9881dcae9958b3302",
+      "rt_tree_sha256": "aee2b87bc18b17c18c8fbb2a8aa350c9d0dd84a06a4109872d861c83d6385b82",
+      "asset": "aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+      "asset_sha256": "a02b3237f64d3bb68d77d03448d8e7ea86173fec38af23712829e058ac6734cd",
+      "asset_url": "https://github.com/cybrid-systems/aura/releases/download/nightly/aura-588e2fde8-r47290909663-a1-linux-arm64.tar.gz",
+      "platform": "linux-arm64",
+      "selftest": {
+        "ok": true,
+        "cases": {
+          "accepts-plain-rebind": {
+            "want": true,
+            "got": true
+          },
+          "rejects-unbound-call": {
+            "want": false,
+            "got": false
+          },
+          "rejects-arity-mismatch": {
+            "want": false,
+            "got": false
+          }
+        }
+      }
+    },
+    "old_eval_relation": {
+      "old_eval": "data/pipeline/host-588e2fde8-identity/eval.jsonl",
+      "status": "retained, not overwritten",
+      "note": "old eval (13 rows) is superseded for repair measurement by eval/repair/v1; kept for provenance only"
+    },
+    "repos": {
+      "aura-pad": {
+        "repo": "aura-pad",
+        "head": "95970c740170dd68369c48e9ba6d80105ed247fe",
+        "candidates": 105,
+        "rows": 17,
+        "skipped_train": 63,
+        "skipped_dup": 0,
+        "defines": 1270,
+        "tried": 144,
+        "closed": 105,
+        "drop": {
+          "no-callee": 34,
+          "abs-path": 4
+        },
+        "bugfix_rows": 4
+      },
+      "aura-redis": {
+        "repo": "aura-redis",
+        "head": "c66ba65d768306d1ff430db8f7b1ab7290e94a2d",
+        "candidates": 99,
+        "rows": 0,
+        "skipped_train": 95,
+        "skipped_dup": 0,
+        "defines": 138,
+        "tried": 138,
+        "closed": 99,
+        "drop": {
+          "no-callee": 39
+        },
+        "bugfix_rows": 3
+      },
+      "aura-runner": {
+        "repo": "aura-runner",
+        "head": "069b3a40fdf38634b3944c4547896406086c3a74",
+        "candidates": 105,
+        "rows": 18,
+        "skipped_train": 50,
+        "skipped_dup": 0,
+        "defines": 1238,
+        "tried": 176,
+        "closed": 105,
+        "drop": {
+          "no-callee": 67,
+          "context-load": 4
+        },
+        "bugfix_rows": 10
+      },
+      "aura-harness": {
+        "repo": "aura-harness",
+        "head": "cd570f43cc3975754cfa3ef54aa4461e6166da1f",
+        "candidates": 105,
+        "rows": 3,
+        "skipped_train": 64,
+        "skipped_dup": 0,
+        "defines": 291,
+        "tried": 208,
+        "closed": 105,
+        "drop": {
+          "no-callee": 74,
+          "context-load": 28
+        },
+        "bugfix_rows": 0
+      },
+      "aura-memory": {
+        "repo": "aura-memory",
+        "head": "f1b6c5df64cf88293bb92d07123950593f59efaa",
+        "candidates": 105,
+        "rows": 0,
+        "skipped_train": 105,
+        "skipped_dup": 0,
+        "defines": 534,
+        "tried": 231,
+        "closed": 105,
+        "drop": {
+          "no-callee": 90,
+          "context-load": 35
+        },
+        "bugfix_rows": 0
+      },
+      "aura-evolve": {
+        "repo": "aura-evolve",
+        "head": "1128acc9e154611e070d6fe6ee553befd7d465b7",
+        "candidates": 40,
+        "rows": 8,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 68,
+        "tried": 68,
+        "closed": 40,
+        "drop": {
+          "no-callee": 28
+        },
+        "bugfix_rows": 0
+      },
+      "aura-loading-prototype": {
+        "repo": "aura-loading-prototype",
+        "head": "070a1460ba5fa0cdb8f3753f2703ef6147a7a35b",
+        "candidates": 34,
+        "rows": 6,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 68,
+        "tried": 68,
+        "closed": 34,
+        "drop": {
+          "no-callee": 32,
+          "context-load": 2
+        },
+        "bugfix_rows": 0
+      },
+      "aura-memory-runtime": {
+        "repo": "aura-memory-runtime",
+        "head": "2d32c5763f6bacb79d15d200ceb331142e2e9fec",
+        "candidates": 0,
+        "rows": 0,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 0,
+        "tried": 0,
+        "closed": 0,
+        "drop": {},
+        "bugfix_rows": 0
+      },
+      "aura-type-pet": {
+        "repo": "aura-type-pet",
+        "head": "6958f9b36af8aa9e3d5a1b1b1ed79cc90a95ab5c",
+        "candidates": 105,
+        "rows": 35,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 206,
+        "tried": 149,
+        "closed": 105,
+        "drop": {
+          "no-callee": 41
+        },
+        "bugfix_rows": 2
+      },
+      "aura-rocks": {
+        "repo": "aura-rocks",
+        "head": "9508f573405eb06d63490042d6b6f89a4b1895ec",
+        "candidates": 105,
+        "rows": 0,
+        "skipped_train": 98,
+        "skipped_dup": 0,
+        "defines": 321,
+        "tried": 169,
+        "closed": 105,
+        "drop": {
+          "no-callee": 45,
+          "context-load": 16
+        },
+        "bugfix_rows": 2
+      },
+      "aura-aima": {
+        "repo": "aura-aima",
+        "head": "511726901da3b777b96309fa23e71d16411f8aa0",
+        "candidates": 65,
+        "rows": 0,
+        "skipped_train": 61,
+        "skipped_dup": 0,
+        "defines": 104,
+        "tried": 104,
+        "closed": 65,
+        "drop": {
+          "no-callee": 37,
+          "context-load": 2
+        },
+        "bugfix_rows": 0
+      },
+      "aura-rl-sutton": {
+        "repo": "aura-rl-sutton",
+        "head": "115d803cd73c59a097fff9e5608218eb02178542",
+        "candidates": 105,
+        "rows": 0,
+        "skipped_train": 104,
+        "skipped_dup": 0,
+        "defines": 423,
+        "tried": 180,
+        "closed": 105,
+        "drop": {
+          "context-load": 36,
+          "no-callee": 37
+        },
+        "bugfix_rows": 4
+      },
+      "aura-kernel-sink": {
+        "repo": "aura-kernel-sink",
+        "head": "f089a4a38fdf994f170fcd927d2fe9c2bd5cf3a4",
+        "candidates": 105,
+        "rows": 1,
+        "skipped_train": 86,
+        "skipped_dup": 0,
+        "defines": 224,
+        "tried": 192,
+        "closed": 105,
+        "drop": {
+          "no-callee": 83,
+          "context-load": 4
+        },
+        "bugfix_rows": 2
+      },
+      "aura-coder": {
+        "repo": "aura-coder",
+        "head": "2aa03ea5331c05e74c159d7ed194dd67edadc177",
+        "candidates": 12,
+        "rows": 0,
+        "skipped_train": 12,
+        "skipped_dup": 0,
+        "defines": 24,
+        "tried": 24,
+        "closed": 12,
+        "drop": {
+          "no-callee": 12
+        },
+        "bugfix_rows": 1
+      },
+      "aura-perf": {
+        "repo": "aura-perf",
+        "head": "c380e805eec184e94ed4cb7b42eda8a4cf8dd513",
+        "candidates": 105,
+        "rows": 6,
+        "skipped_train": 83,
+        "skipped_dup": 0,
+        "defines": 586,
+        "tried": 245,
+        "closed": 105,
+        "drop": {
+          "no-callee": 86,
+          "context-load": 51
+        },
+        "bugfix_rows": 7
+      },
+      "aura-agents": {
+        "repo": "aura-agents",
+        "head": "da22626cab65065c41b85e6fe513da00383bcd96",
+        "candidates": 105,
+        "rows": 7,
+        "skipped_train": 74,
+        "skipped_dup": 0,
+        "defines": 796,
+        "tried": 197,
+        "closed": 105,
+        "drop": {
+          "no-callee": 77,
+          "context-load": 12
+        },
+        "bugfix_rows": 2
+      },
+      "aura-insight": {
+        "repo": "aura-insight",
+        "head": "fa64aa2609e6883fcd0683fdcb057208028da305",
+        "candidates": 53,
+        "rows": 1,
+        "skipped_train": 47,
+        "skipped_dup": 0,
+        "defines": 77,
+        "tried": 77,
+        "closed": 53,
+        "drop": {
+          "no-callee": 24
+        },
+        "bugfix_rows": 0
+      },
+      "aura-arena": {
+        "repo": "aura-arena",
+        "head": "45ce8646bf585de1c1a343ca169a6a2cc2a3d3e4",
+        "candidates": 22,
+        "rows": 5,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 29,
+        "tried": 29,
+        "closed": 22,
+        "drop": {
+          "no-callee": 7
+        },
+        "bugfix_rows": 0
+      },
+      "aura-eac": {
+        "repo": "aura-eac",
+        "head": "3ee9fc98ea81fb2542864f86b7b0bebc930ad5c7",
+        "candidates": 101,
+        "rows": 35,
+        "skipped_train": 2,
+        "skipped_dup": 0,
+        "defines": 122,
+        "tried": 122,
+        "closed": 101,
+        "drop": {
+          "no-callee": 21
+        },
+        "bugfix_rows": 0
+      },
+      "aura-film": {
+        "repo": "aura-film",
+        "head": "72b49e268bfd03525a800aa880640e24464e93bd",
+        "candidates": 10,
+        "rows": 4,
+        "skipped_train": 1,
+        "skipped_dup": 0,
+        "defines": 16,
+        "tried": 16,
+        "closed": 10,
+        "drop": {
+          "no-callee": 6
+        },
+        "bugfix_rows": 0
+      },
+      "aura-fx": {
+        "repo": "aura-fx",
+        "head": "24a216ec598ffd3d7cfb2fe9a345555a40eece33",
+        "candidates": 91,
+        "rows": 30,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 334,
+        "tried": 334,
+        "closed": 91,
+        "drop": {
+          "no-callee": 131,
+          "context-load": 112
+        },
+        "bugfix_rows": 0
+      },
+      "aura-pg": {
+        "repo": "aura-pg",
+        "head": "4232e0ccc52c5cbfa73e8f154ee61be263da10b9",
+        "candidates": 105,
+        "rows": 7,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 158,
+        "tried": 150,
+        "closed": 105,
+        "drop": {
+          "no-callee": 42
+        },
+        "bugfix_rows": 0
+      },
+      "aura-quant": {
+        "repo": "aura-quant",
+        "head": "f6032d5afb447eeba908106c38bf5ada43aae656",
+        "candidates": 42,
+        "rows": 26,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 71,
+        "tried": 71,
+        "closed": 42,
+        "drop": {
+          "no-callee": 29
+        },
+        "bugfix_rows": 0
+      },
+      "aura-rogue": {
+        "repo": "aura-rogue",
+        "head": "cea25408c9bba4d2446b5fdc815b0f536a52da0d",
+        "candidates": 21,
+        "rows": 6,
+        "skipped_train": 0,
+        "skipped_dup": 0,
+        "defines": 30,
+        "tried": 30,
+        "closed": 21,
+        "drop": {
+          "no-callee": 9
+        },
+        "bugfix_rows": 0
+      },
+      "aura-tetris": {
+        "repo": "aura-tetris",
+        "head": "e70e87f93fe7ca2d1f55fd820b1a045ac5a710c8",
+        "candidates": 105,
+        "rows": 35,
+        "skipped_train": 4,
+        "skipped_dup": 0,
+        "defines": 148,
+        "tried": 133,
+        "closed": 105,
+        "drop": {
+          "no-callee": 23,
+          "abs-path": 2
+        },
+        "bugfix_rows": 0
+      }
+    },
+    "split_rules": "frozen; all rows are held-out eval, no train split; no row shares a define key with training"
+  }
+}
