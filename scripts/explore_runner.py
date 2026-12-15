@@ -237,36 +237,35 @@ def propose_intents(cfg: dict, intents_state: Path, repo: Path, repo_name: str, 
     # deterministic order; prefer candidates not already in state
     rng = random.Random(seed)
     rng.shuffle(cands)
-    need = []
+    pending = []
     for c in cands:
         k = (c["name"], _norm(c["body"]))
         if k in used:
             continue
         used.add(k)
-        need.append(c)
-        if len(need) >= max(4, n_intents - len(intents)) * 2:
-            break
+        pending.append(c)
 
     quota_stop = threading.Event()
-    results: list[dict] = []
-    lock = threading.Lock()
 
     def one(c):
         if quota_stop.is_set() or synth._quota_out.is_set():
-            return
+            return None
         intent, api = propose_one(cfg, c, commit, repo_name, seed, max_tokens=max_tokens_propose)
         if api.get("error") and synth.QUOTA_RE.search(str(api.get("error"))):
             quota_stop.set()
             synth._quota_out.set()
-            return
+            return None
         if intent:
-            with lock:
-                results.append(intent)
             with state_lock:
                 _append_jsonl(intents_state, intent)
+        return intent
 
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        list(ex.map(one, need))
+    while len(_read_jsonl(intents_state)) < n_intents and pending and not quota_stop.is_set() and not synth._quota_out.is_set():
+        have = len(_read_jsonl(intents_state))
+        need = pending[: max(1, n_intents - have)]
+        pending = pending[len(need):]
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            list(ex.map(one, need))
     intents = _read_jsonl(intents_state)
     # keep deterministic stable order by created/id
     intents.sort(key=lambda r: (r.get("created", ""), r.get("id", "")))
