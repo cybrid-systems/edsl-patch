@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import random
@@ -28,6 +29,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import tarfile
 import threading
 import time
 from collections import Counter, defaultdict
@@ -236,6 +238,8 @@ def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_
         "intent_text": intent_text,
         "original_body": c["body"],
         "form": c.get("form"),
+        "history_commit": (c.get("history") or {}).get("commit"),
+        "context_mode": (c.get("history") or {}).get("context_mode"),
         "context_source": context,
         "callsites": c.get("callsites") or [],
         "teacher": cfg["model"],
@@ -306,17 +310,27 @@ def patch_file_source(src: str, define: str, body: str) -> str | None:
 
 def _runner_checks(repo: Path, rel: str | None, define: str, body: str, *,
                    aura_bin: Path, aura_lib: Path, timeout_test: int = 240,
-                   timeout_play: int = 180, timeout_tick: int = 150) -> dict:
-    """Copy aura-runner to an isolated sandbox, apply the rebind to the real file, run checks."""
+                   timeout_play: int = 180, timeout_tick: int = 150,
+                   history_commit: str | None = None) -> dict:
+    """Materialize an isolated sandbox (current main or a historical commit), apply the rebind, run checks."""
     if not rel:
         return {"ok": False, "error": "missing-file-rel"}
     with tempfile.TemporaryDirectory(prefix="edsl-runner-") as td:
         sb = Path(td) / "repo"
         try:
-            shutil.copytree(repo, sb, ignore=shutil.ignore_patterns(
-                ".git", "out", ".tools", "vendor", "node_modules", "__pycache__"))
+            if history_commit:
+                sb.mkdir(parents=True, exist_ok=True)
+                arc = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", history_commit],
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+                if arc.returncode != 0:
+                    return {"ok": False, "error": "git-archive-failed"}
+                with tarfile.open(fileobj=io.BytesIO(arc.stdout), mode="r:") as tf:
+                    tf.extractall(sb)
+            else:
+                shutil.copytree(repo, sb, ignore=shutil.ignore_patterns(
+                    ".git", "out", ".tools", "vendor", "node_modules", "__pycache__"))
         except Exception as e:  # noqa: BLE001
-            return {"ok": False, "error": f"copy:{str(e)[:120]}"}
+            return {"ok": False, "error": f"sandbox:{str(e)[:120]}"}
         target = sb / rel
         if not target.is_file():
             return {"ok": False, "error": "target-file-missing"}
@@ -527,7 +541,8 @@ def solve_one(cfg: dict, intent: dict, sample_index: int, temperature: float, *,
     # Only run the expensive sandbox checks when the differential verdict already matches the intent.
     if need_checks:
         checks = _runner_checks(repo, intent.get("file"), name, body, aura_bin=aura_bin, aura_lib=aura_lib,
-                                timeout_test=timeout_test, timeout_play=timeout_play, timeout_tick=timeout_tick)
+                                timeout_test=timeout_test, timeout_play=timeout_play, timeout_tick=timeout_tick,
+                                history_commit=intent.get("history_commit"))
         row["verify"]["runner_checks"] = checks
         tier, label, reason = classify(intent["expect"], bg, body, original, checks, exact=exact)
     row["verify"]["behavior_ok"] = tier != "rollback" or reason in ("runner-tests", "play-smoke", "tick-smoke", "sandbox", "no-checks")
