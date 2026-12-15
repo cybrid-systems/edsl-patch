@@ -1,0 +1,57 @@
+{
+  "round": "data/explore/runner-r3",
+  "issue": 101,
+  "repo": "aura-runner",
+  "commit": "858a9acb1a43544efd201612160d1b70cedf4d9d",
+  "counts": {
+    "intents": 20,
+    "trajectories": 40,
+    "sft": 13,
+    "pairs": 1,
+    "labels": {
+      "KEEP_WEAK": 14,
+      "ROLLBACK": 9,
+      "KEEP": 13,
+      "KEEP_SUSPECT": 4
+    },
+    "tiers": {
+      "keep_weak": 14,
+      "rollback": 9,
+      "keep_strong": 13,
+      "keep_suspect": 4
+    },
+    "negatives_retained": 27,
+    "api_failures": 0
+  },
+  "ids_unique": true,
+  "temperatures_ok": true,
+  "sft_tier_ok": true,
+  "replay_sft": {
+    "n": 13,
+    "ok": 13,
+    "failures": []
+  },
+  "pairs_check": [
+    {
+      "chosen_id": "explore-intent-51ee0d615cfe-s1",
+      "rejected_id": "explore-intent-51ee0d615cfe-s0",
+      "prompt_id": "explore-intent-51ee0d615cfe",
+      "ok": true
+    }
+  ],
+  "dedup": {
+    "eval_keys": 440,
+    "training_keys": 8205,
+    "intent_target_eval_overlap": 0,
+    "intent_target_training_overlap": 0,
+    "trajectory_answer_eval_overlap": 0,
+    "trajectory_answer_training_overlap": 0,
+    "intent_target_prev_explore_overlap": 0,
+    "trajectory_answer_prev_explore_overlap": 0
+  },
+  "secret_scan": {
+    "key_hits": [],
+    "absolute_path_hits": []
+  },
+  "all_ok": true
+}
