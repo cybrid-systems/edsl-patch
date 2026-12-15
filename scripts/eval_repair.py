@@ -552,13 +552,34 @@ def _candidate_rows_from_define(c: dict, host, max_one: bool = True) -> list[dic
     return out
 
 
-def bugfix_rows(repo_name: str, repo: Path, host, max_commits: int = 80, max_rows: int = 80) -> list[dict]:
-    """Rows from fix-like parent -> child define changes in repo history."""
+def bugfix_rows(repo_name: str, repo: Path, host, max_commits: int = 0, max_rows: int = 0,
+                stats: dict | None = None) -> list[dict]:
+    """Rows from fix-like parent -> child define changes in repo history.
+    max_commits=0 scans all matching commits; max_rows=0 returns all valid rows."""
     out: list[dict] = []
+    st = stats if stats is not None else {}
+    st.setdefault("repo", repo_name)
     if not (repo / ".git").exists():
         return out
-    commits = [c for c in list_commits(repo) if FIX_RE.search(c.subject)]
-    commits = commits[-max_commits:]
+    # Scan the whole commit history touching *.aura (not only first-parent and not only the last N).
+    from pipeline.units import Commit
+    raw_log = subprocess.check_output(
+        ["git", "-C", str(repo), "log", "--reverse", "--format=%H%x00%P%x00%ct%x00%s", "--", "*.aura"],
+        text=True, stderr=subprocess.DEVNULL,
+    )
+    all_commits = []
+    for line in raw_log.splitlines():
+        parts = line.split("\x00")
+        if len(parts) >= 4 and parts[1].strip():
+            sha, parents, ct, subject = parts[:4]
+            all_commits.append(Commit(sha=sha, parent=parents.split()[0], time=int(ct), subject=subject))
+    if not all_commits:
+        all_commits = list_commits(repo)
+    st["commits_total"] = len(all_commits)
+    commits = [c for c in all_commits if FIX_RE.search(c.subject)]
+    st["fix_commits"] = len(commits)
+    if max_commits:
+        commits = commits[-max_commits:]
     from pipeline.context import RepoIndex, build_context, child_helper_forms
     counts: dict[str, int] = {}
     idx_cache: dict[str, RepoIndex] = {}
@@ -569,27 +590,32 @@ def bugfix_rows(repo_name: str, repo: Path, host, max_commits: int = 80, max_row
         return idx_cache[sha]
 
     for commit in commits:
-        if len(out) >= max_rows:
+        if max_rows and len(out) >= max_rows:
             break
         try:
             units = split_commit(repo, repo_name, commit, counts)
         except Exception:  # noqa: BLE001
             continue
+        st["units"] = st.get("units", 0) + len(units)
         for u in units:
-            if len(out) >= max_rows:
+            if max_rows and len(out) >= max_rows:
                 break
             if bodies_equivalent(u.old_body, u.new_body):
+                st["skip_equiv"] = st.get("skip_equiv", 0) + 1
                 continue
             if ABS.search(u.old_body) or ABS.search(u.new_body):
+                st["skip_abs"] = st.get("skip_abs", 0) + 1
                 continue
             try:
                 validate_patch(patch_for(u.name, u.old_body, "x"))
                 validate_patch(patch_for(u.name, u.new_body, "x"))
             except PatchError:
+                st["skip_schema"] = st.get("skip_schema", 0) + 1
                 continue
             try:
                 pidx = idx_of(u.parent)
             except Exception:  # noqa: BLE001
+                st["skip_parent_index"] = st.get("skip_parent_index", 0) + 1
                 continue
             helpers = {}
             try:
@@ -606,34 +632,44 @@ def bugfix_rows(repo_name: str, repo: Path, host, max_commits: int = 80, max_row
             ctx = build_context(pidx, u.file, u.name, f"(define {u.name} {u.old_body})", u.old_body, u.new_body,
                                 helpers)
             if ctx.text is None or ABS.search(ctx.text):
+                st["skip_context"] = st.get("skip_context", 0) + 1
                 continue
             bad_src = ctx.text
             gold_src = _replace_define(bad_src, u.name, u.new_body)
             if gold_src is None:
+                st["skip_replace"] = st.get("skip_replace", 0) + 1
                 continue
             ok, _why = load_check(gold_src, timeout=10)
             if not ok:
+                st["skip_load"] = st.get("skip_load", 0) + 1
                 continue
             c = {"name": u.name, "body": u.new_body, "source": gold_src, "repo": repo_name,
                  "origin": f"{repo_name}@{u.parent[:12]}:{u.file}", "callsites": None}
             diff = behavior_diff(u.name, u.new_body, gold_src, u.old_body, bad_src)
             if not diff:
+                st["skip_no_behavior_diff"] = st.get("skip_no_behavior_diff", 0) + 1
                 continue
             row = _row_from_define(c, u.old_body, None,
                                    {"sha": commit.sha, "parent": commit.parent, "subject": commit.subject,
                                     "repo": repo_name, "file": u.file}, diff, host, commit.sha)
             if row:
                 out.append(row)
+    st["bugfix_rows"] = len(out)
     return out
 
 
-def fast_repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: int, workers: int) -> tuple[list[dict], dict]:
-    """Closed single-define contexts at repo HEAD without the extra identity-apply pass."""
+def fast_repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: int, workers: int, *,
+                         exclude_keys: set[tuple[str, str]] | None = None) -> tuple[list[dict], dict]:
+    """Closed single-define contexts at repo HEAD without the extra identity-apply pass.
+    exclude_keys (name, normalized body) are removed before shuffle/cap."""
     import threading
     from pipeline.context import RepoIndex, build_context
     sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
     idx = RepoIndex.build(repo, sha)
+    exclude_keys = exclude_keys or set()
     raw = []
+    stats = {"repo": repo.name, "head": sha, "defines": 0, "unused": 0,
+             "skipped_prior": 0, "tried": 0, "closed": 0, "drop": {}}
     for rel in sorted(idx.files):
         if is_harness(rel):
             continue
@@ -642,9 +678,13 @@ def fast_repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_bod
                 continue
             if not (min_body <= len(f.body) <= max_body) or any(t in f.body for t in ILLEGAL_HINTS) or ABS.search(f.body):
                 continue
+            stats["defines"] += 1
+            if body_key(f.name, f.body) in exclude_keys:
+                stats["skipped_prior"] += 1
+                continue
             raw.append((rel, f))
+    stats["unused"] = len(raw)
     random.Random(seed).shuffle(raw)
-    stats = {"repo": repo.name, "head": sha, "defines": len(raw), "tried": 0, "closed": 0, "drop": {}}
     out: list[dict] = []
     lock = threading.Lock()
 
@@ -652,10 +692,12 @@ def fast_repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_bod
         with lock:
             stats["drop"][why] = stats["drop"].get(why, 0) + 1
 
+    tried_cap = max(cap * 8, 40)
+
     def one(item):
         rel, f = item
         with lock:
-            if len(out) >= cap or stats["tried"] >= cap * 4:
+            if len(out) >= cap or stats["tried"] >= tried_cap:
                 return
             stats["tried"] += 1
         ctx = build_context(idx, rel, f.name, f.text, f.body, f.body, {}, MAX_FOCUS_CHARS)
@@ -679,7 +721,7 @@ def fast_repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_bod
                 stats["closed"] += 1
 
     for i in range(0, len(raw), max(workers * 4, 1)):
-        if len(out) >= cap or stats["tried"] >= cap * 4:
+        if len(out) >= cap or stats["tried"] >= tried_cap:
             break
         with ThreadPoolExecutor(workers) as ex:
             list(ex.map(one, raw[i : i + workers * 4]))
@@ -690,8 +732,8 @@ def injection_rows(repo_name: str, repo: Path, host, keys: set, workers: int, ca
                    max_body: int = 1500, seed: int = 0) -> tuple[list[dict], dict]:
     """Injected-bug rows from closed repo defines not present in training."""
     sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
-    # Pool candidates (closed on the pinned host); cap intentionally generous, dedup filters below.
-    cands, stats = fast_repo_candidates(repo, cap * 3, seed, min_body, max_body, workers)
+    # Pool candidates already filtered by prior/eval target keys before the per-repo cap.
+    cands, stats = fast_repo_candidates(repo, cap * 3, seed, min_body, max_body, workers, exclude_keys=keys)
     cands.sort(key=lambda c: (str(c.get("origin")), c["name"]))
     random.Random(seed).shuffle(cands)
     out: list[dict] = []
@@ -742,6 +784,18 @@ def sha256_file(p: Path) -> str:
 
 def host_manifest(host) -> dict:
     pin = json.loads((ROOT / "pins" / "aura-host.json").read_text(encoding="utf-8"))
+    platform = pin.get("platform") or "linux-arm64"
+    try:
+        from pipeline.host import nightly_parts
+        parts = nightly_parts(Path(host.bin))
+        if parts:
+            first = (parts["root"] / "BUILD-INFO").read_text(encoding="utf-8").splitlines()[0]
+            if "arm64" in first:
+                platform = "linux-arm64"
+            elif "x86_64" in first:
+                platform = "linux-x86_64"
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "aura_sha": host.aura_sha,
         "bin_sha256": host.bin_sha256,
@@ -750,7 +804,7 @@ def host_manifest(host) -> dict:
         "asset": pin.get("asset_arm64") or pin.get("asset"),
         "asset_sha256": pin.get("asset_sha256_arm64") or pin.get("asset_sha256"),
         "asset_url": pin.get("asset_url_arm64") or pin.get("asset_url"),
-        "platform": "linux-arm64" if host.bin_sha256 == "13164904b1e146988353ae8327dad3ceb290c761b3d93c82a69e8663f5791e7f" else "linux-x86_64",
+        "platform": platform,
         "selftest": host.selftest,
     }
 

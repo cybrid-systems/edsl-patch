@@ -152,8 +152,12 @@ def parse_array(text: str):
     return json.loads(t[i : j + 1])
 
 
-def candidates(rows: list[dict], min_body: int, max_body: int) -> list[dict]:
+def candidates(rows: list[dict], min_body: int, max_body: int, *,
+               exclude_keys: set[str] | None = None,
+               eval_keys: set[tuple[str, str]] | None = None) -> list[dict]:
     seen: set[str] = set()
+    exclude_keys = exclude_keys or set()
+    eval_keys = eval_keys or set()
     out = []
     for row in rows:
         src = dedupe_context(row["input"]["source"])
@@ -167,7 +171,9 @@ def candidates(rows: list[dict], min_body: int, max_body: int) -> list[dict]:
             # A gold body the contract forbids (eval, fences, ...) can never pass the gate.
             if any(tok in f.body for tok in ILLEGAL_HINTS):
                 continue
-            key = " ".join(f.text.split())
+            key = _define_key_str(f.name, f.body)
+            if key in exclude_keys or (f.name, _norm_define_body(f.body)) in eval_keys:
+                continue
             if key in seen:
                 continue
             # Direct callees: in-context define-fn names used in the body (globals excluded).
@@ -194,11 +200,19 @@ def _cand_from_context(text: str, name: str, body: str, origin: str, repo: str) 
     return None
 
 
-def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: int, workers: int) -> tuple[list[dict], dict]:
-    """Closed single-define contexts at repo HEAD; identity rebind must pass the host gate."""
+def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: int, workers: int, *,
+                    exclude_keys: set[str] | None = None,
+                    eval_keys: set[tuple[str, str]] | None = None) -> tuple[list[dict], dict]:
+    """Closed single-define contexts at repo HEAD; identity rebind must pass the host gate.
+    Prior and frozen-eval target defines are filtered before the per-repo cap, so cap slots go
+    to unused defines instead of colliding with earlier rounds after closure."""
     sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
     idx = RepoIndex.build(repo, sha)
+    exclude_keys = exclude_keys or set()
+    eval_keys = eval_keys or set()
     raw = []
+    stats = {"repo": repo.name, "head": sha, "defines": 0, "unused": 0,
+             "skipped_prior": 0, "skipped_eval": 0, "tried": 0, "closed": 0, "drop": {}}
     for rel in sorted(idx.files):
         if is_harness(rel):
             continue
@@ -207,9 +221,16 @@ def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: in
                 continue
             if not (min_body <= len(f.body) <= max_body) or any(t in f.body for t in ILLEGAL_HINTS) or ABS.search(f.body):
                 continue
+            stats["defines"] += 1
+            if _define_key_str(f.name, f.body) in exclude_keys:
+                stats["skipped_prior"] += 1
+                continue
+            if (f.name, _norm_define_body(f.body)) in eval_keys:
+                stats["skipped_eval"] += 1
+                continue
             raw.append((rel, f))
+    stats["unused"] = len(raw)
     random.Random(seed).shuffle(raw)
-    stats = {"repo": repo.name, "head": sha, "defines": len(raw), "tried": 0, "closed": 0, "drop": {}}
     out: list[dict] = []
     lock = threading.Lock()
 
@@ -220,7 +241,7 @@ def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: in
     def one(item):
         rel, f = item
         with lock:
-            if len(out) >= cap:
+            if cap > 0 and len(out) >= cap:
                 return
             stats["tried"] += 1
         ctx = build_context(idx, rel, f.name, f.text, f.body, f.body, {}, MAX_FOCUS_CHARS)
@@ -232,6 +253,8 @@ def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: in
         c = _cand_from_context(text, f.name, f.body, f"{repo.name}@{sha[:12]}:{rel}", repo.name)
         if c is None:
             return drop("no-callee")
+        if candidate_eval_overlap(c, eval_keys):
+            return drop("eval-context")
         names = {x.name for x in top_forms(text) if x.name}
         c["callsites"] = callsite_args(f.name, [text] + repo_texts(repo, f.name),
                                        len(lambda_param_form(f.body).strip("()").split()), names)[:10]
@@ -244,17 +267,17 @@ def repo_candidates(repo: Path, cap: int, seed: int, min_body: int, max_body: in
         except PatchError:
             return drop("identity-error")
         with lock:
-            if len(out) < cap:
+            if cap <= 0 or len(out) < cap:
                 out.append(c)
                 stats["closed"] += 1
 
-    # Chunked so the cap stops work early.
+    # Chunked so the cap stops work early (cap<=0 means scan every unused, eval-clean define).
     for i in range(0, len(raw), max(workers * 4, 1)):
-        if len(out) >= cap:
+        if cap > 0 and len(out) >= cap:
             break
         with ThreadPoolExecutor(workers) as ex:
             list(ex.map(one, raw[i : i + workers * 4]))
-    return out[:cap], stats
+    return (out if cap <= 0 else out[:cap]), stats
 
 
 # Differential behavior gate for fill: same context, original vs filled define, same probe calls.
@@ -614,8 +637,12 @@ def auto_workers(cap: int = 12) -> int:
     return max(2, min(cap, by_cpu, by_mem))
 
 
+def _define_key_str(name: str, body: str) -> str:
+    return name + "\0" + _norm_define_body(body)
+
+
 def prior_keys(paths: list[Path]) -> set[str]:
-    """(name, whitespace-normalized gold body) of defines earlier rounds already used."""
+    """(name, normalized gold body) of defines earlier rounds already used."""
     keys: set[str] = set()
     for p in paths:
         for l in p.read_text(encoding="utf-8").splitlines():
@@ -623,7 +650,7 @@ def prior_keys(paths: list[Path]) -> set[str]:
                 continue
             m = json.loads(l).get("meta") or {}
             if m.get("name") and m.get("gold_body"):
-                keys.add(m["name"] + "\0" + " ".join(m["gold_body"].split()))
+                keys.add(_define_key_str(m["name"], m["gold_body"]))
     return keys
 
 
@@ -706,7 +733,7 @@ def candidate_eval_overlap(c: dict, keys: set[tuple[str, str]]) -> bool:
 
 
 def cand_key(c: dict) -> str:
-    return c["name"] + "\0" + " ".join(c["body"].split())
+    return _define_key_str(c["name"], c["body"])
 
 
 def summarize(results: list[dict], tasks: tuple[str, ...]) -> dict:
@@ -797,7 +824,24 @@ def main(argv: list[str] | None = None) -> int:
                    help="re-run the current fill behavior gate on stored rows before writing")
     p.add_argument("--write-partial", action="store_true",
                    help="run nothing: write the round from the defines already finished (e.g. API quota ran out)")
+    p.add_argument("--dry-run-pool", action="store_true",
+                   help="build and print the candidate pool stats without calling an LLM or writing state")
     args = p.parse_args(argv)
+    if args.dry_run_pool:
+        workers = auto_workers() if args.workers == "auto" else int(args.workers)
+        cands, n_pool, dedup, pool_sec, pool_stats = build_pool(args, workers)
+        for st in pool_stats:
+            if st.get("repo"):
+                print("synth: pool-dry " + json.dumps({
+                    "repo": st["repo"], "defines": st.get("defines"), "unused": st.get("unused"),
+                    "skipped_prior": st.get("skipped_prior"), "skipped_eval": st.get("skipped_eval"),
+                    "closed": st.get("closed"), "kept_after_dedup": st.get("kept_after_dedup"),
+                    "selected": st.get("selected"), "drop": st.get("drop")}, ensure_ascii=False), flush=True)
+        print("synth: pool-dry-total " + json.dumps({
+            "selected": len(cands), "n_pool": n_pool, "dedup": dedup, "pool_sec": pool_sec,
+            "repos_with_candidates": sum(1 for st in pool_stats if st.get("kept_after_dedup"))},
+            ensure_ascii=False), flush=True)
+        return 0
     cfg = None
     if args.provider == "minimax" and not args.key_file and not args.base_url:
         cfg = load_minimax()
@@ -849,6 +893,8 @@ def main(argv: list[str] | None = None) -> int:
 def build_pool(args, workers: int):
     pool_stats = []
     t_pool = time.time()
+    prior = prior_keys(args.exclude)
+    ek = frozen_eval_keys()
     if getattr(args, "repair_pool", None):
         pool = [json.loads(l) for l in args.repair_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
         try:
@@ -858,15 +904,15 @@ def build_pool(args, workers: int):
         pool_stats.append({"repair_pool": pool_label, "candidates": len(pool)})
     else:
         rows = [json.loads(l) for path in args.pool for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
-        pool = candidates(rows, args.min_body, args.max_body)
+        pool = candidates(rows, args.min_body, args.max_body, exclude_keys=prior, eval_keys=ek)
         for repo in args.repo:
             got, st = repo_candidates(repo, args.per_repo_cap, args.seed, args.min_body, args.max_body,
-                                      min(workers, max(2, (os.cpu_count() or 4) // 2)))
+                                      min(workers, max(2, (os.cpu_count() or 4) // 2)),
+                                      exclude_keys=prior, eval_keys=ek)
             print("synth: pool " + json.dumps(st), flush=True)
             pool += got
             pool_stats.append(st)
     pool_sec = round(time.time() - t_pool, 1)
-    prior = prior_keys(args.exclude)
     seen: set[str] = set()
     dedup = {"prior": 0, "dup": 0}
     uniq = []
@@ -880,7 +926,6 @@ def build_pool(args, workers: int):
             continue
         seen.add(k)
         uniq.append(c)
-    ek = frozen_eval_keys()
     if ek:
         kept = []
         for c in uniq:
@@ -893,7 +938,23 @@ def build_pool(args, workers: int):
     # Stable order before the seeded shuffle: repo_candidates fills its list from worker threads.
     uniq.sort(key=lambda c: (str(c.get("origin")), c["name"]))
     random.Random(args.seed).shuffle(uniq)
-    return uniq[: args.n], n_pool, dedup, pool_sec, pool_stats
+    selected = uniq[: args.n]
+    kept_by_repo: dict[str, int] = {}
+    sel_by_repo: dict[str, int] = {}
+    for c in uniq:
+        r = str(c.get("repo"))
+        kept_by_repo[r] = kept_by_repo.get(r, 0) + 1
+    for c in selected:
+        r = str(c.get("repo"))
+        sel_by_repo[r] = sel_by_repo.get(r, 0) + 1
+    for st in pool_stats:
+        if st.get("repo"):
+            st["kept_after_dedup"] = kept_by_repo.get(st["repo"], 0)
+            st["selected"] = sel_by_repo.get(st["repo"], 0)
+    dedup["prefilter_prior"] = sum(int(st.get("skipped_prior", 0)) for st in pool_stats)
+    dedup["prefilter_eval"] = sum(int(st.get("skipped_eval", 0)) + int((st.get("drop") or {}).get("eval-context", 0))
+                                  for st in pool_stats)
+    return selected, n_pool, dedup, pool_sec, pool_stats
 
 
 def rejudge_fill(c: dict, r: dict) -> None:

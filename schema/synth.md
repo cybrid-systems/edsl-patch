@@ -132,3 +132,18 @@ A post-freeze training round (m4-r28) contaminated two v1 eval defines; v1 is ke
 `eval/repair/contamination-report.json` records the contamination, and
 `eval/repair/v2/eval.jsonl` is a clean 218-row freeze. Future synth rounds are filtered
 automatically so training data cannot reuse eval defines.
+
+## Runner-focused pool (m4-r37+, 2026-12-15)
+
+- `scripts/synth.py` prefilters candidates against prior rounds and frozen eval target keys
+  (`name`, normalized body) before closure/cap. `--per-repo-cap 0` scans every unused define.
+- `scripts/synth.py --dry-run-pool` prints per-repo `defines`, `unused`, `skipped_prior`,
+  `skipped_eval`, `closed`, `kept_after_dedup`, `selected`; evidence saved in
+  `data/synth/m4-r37-pool-dry-run.json`.
+- m4-r37+ focus scan on latest `aura-runner` main (`858a9ac`): 1315 defines, 859 unused after
+  prior/frozen-eval filter, 201 closed and kept after eval-context filter.
+- `scripts/eval_repair.py:bugfix_rows` scans the whole commit history touching `*.aura` (not
+  only first-parent, not only last N) with configurable `max_commits`/`max_rows` (0 = all);
+  `scripts/repair_tasks.py --bugfix-only` mines repair tasks from history without injection and
+  excludes all frozen eval versions.
+- Host pin is latest nightly `352ffdd77` (`pins/aura-host.json`, `pins/aura-host-synth-nightly.json`).

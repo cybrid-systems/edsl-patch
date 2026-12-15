@@ -1,3 +1,5 @@
+import argparse
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -63,3 +65,41 @@ class Synth(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SynthPoolFilter(unittest.TestCase):
+    def test_candidates_filters_prior_and_eval_before_pool(self):
+        from synth import _define_key_str, _norm_define_body
+        c_f = [c for c in candidates([{"id": "r", "input": {"source": SRC}}], 20, 2000) if c["name"] == "f"][0]
+        k = _define_key_str("f", c_f["body"])
+        self.assertEqual(candidates([{"id": "r", "input": {"source": SRC}}], 20, 2000, exclude_keys={k}), [])
+        ek = {("f", _norm_define_body(c_f["body"]))}
+        self.assertEqual(candidates([{"id": "r", "input": {"source": SRC}}], 20, 2000, eval_keys=ek), [])
+
+    def test_build_pool_passes_prefilter_keys_and_reports_kept(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        import synth
+        with tempfile.TemporaryDirectory() as td:
+            ex = Path(td) / "old.jsonl"
+            ex.write_text(json.dumps({"meta": {"name": "f", "gold_body": "(lambda (x) (g x))"}}) + "\n")
+            args = argparse.Namespace(
+                pool=[], repo=[Path("/tmp/dummy-repo")], per_repo_cap=1, seed=0, min_body=1, max_body=9999,
+                exclude=[ex], repair_pool=None, n=1,
+            )
+            st = {"repo": "dummy-repo", "defines": 3, "unused": 1, "skipped_prior": 1, "skipped_eval": 1,
+                  "tried": 1, "closed": 1, "drop": {}}
+            cand = {"name": "g", "body": "(lambda (x) (f x))", "source": "src", "origin": "dummy@x:1", "repo": "dummy-repo"}
+            with mock.patch("synth.repo_candidates", return_value=([cand], st)) as rc, \
+                 mock.patch("synth.frozen_eval_keys", return_value={("g", "(lambda (x) (f x))")}):
+                # make the candidate pass the context check: no eval overlap after our own key check
+                with mock.patch("synth.candidate_eval_overlap", return_value=False):
+                    out, n_pool, dedup, _, stats = synth.build_pool(args, 1)
+            kw = rc.call_args.kwargs
+            self.assertIn("exclude_keys", kw)
+            self.assertIn("eval_keys", kw)
+            self.assertEqual(len(out), 1)
+            self.assertEqual(stats[0]["kept_after_dedup"], 1)
+            self.assertEqual(stats[0]["selected"], 1)
+            self.assertEqual(dedup["prefilter_prior"], 1)

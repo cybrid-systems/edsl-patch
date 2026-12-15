@@ -147,5 +147,31 @@ class EvalRepairBuild(unittest.TestCase):
             self.assertEqual(man["manifest"]["dedup"]["training_intersection"], 0)
 
 
+class BugfixHistoryScan(unittest.TestCase):
+    def test_all_fixlike_commits_scanned_when_unlimited(self):
+        from types import SimpleNamespace
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as t:
+            repo = Path(t) / "r"
+            (repo / ".git").mkdir(parents=True)
+            commits = [SimpleNamespace(sha=f"{i:040x}", parent=f"{i+1:040x}", time=i, subject=f"fix: bug {i}")
+                       for i in range(55)]
+            seen = []
+            def fake_split(repo_arg, name, commit, counts):
+                seen.append(commit.sha)
+                return []
+            with mock.patch.object(eval_repair, "list_commits", return_value=commits), \
+                 mock.patch.object(eval_repair.subprocess, "check_output", return_value=""), \
+                 mock.patch.object(eval_repair, "split_commit", side_effect=fake_split):
+                st = {}
+                eval_repair.bugfix_rows("r", repo, None, max_commits=0, max_rows=0, stats=st)
+                self.assertEqual(len(seen), 55)
+                self.assertEqual(st["fix_commits"], 55)
+                seen.clear()
+                eval_repair.bugfix_rows("r", repo, None, max_commits=10, max_rows=0, stats={})
+                self.assertEqual(len(seen), 10)
+
+
 if __name__ == "__main__":
     unittest.main()

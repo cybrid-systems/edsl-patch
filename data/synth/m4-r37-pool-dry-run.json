@@ -1,0 +1,41 @@
+{
+  "round": "m4-r37",
+  "repo": "aura-runner",
+  "repo_path": "/home/dev/edsl-m4-repos/aura-runner",
+  "head": "858a9acb1a43544efd201612160d1b70cedf4d9d",
+  "command": "scripts/synth.py --dry-run-pool --repo <aura-runner latest main> --per-repo-cap 0 --n 360 --seed 101 --exclude batch1/pilot1/r1..r36 attempts",
+  "rule": "prefilter (define name, normalized body) against prior attempts + frozen eval v1/v2 target defines BEFORE closure; cap<=0 scans all unused defines",
+  "pool_stats": [
+    {
+      "repo": "aura-runner",
+      "defines": 1315,
+      "unused": 859,
+      "skipped_prior": 437,
+      "skipped_eval": 19,
+      "closed": 201,
+      "kept_after_dedup": 201,
+      "selected": 201,
+      "drop": {
+        "no-callee": 531,
+        "eval-context": 14,
+        "identity-reject": 87,
+        "context-load": 24,
+        "context-too-long": 1,
+        "identity-error": 1
+      }
+    }
+  ],
+  "total": {
+    "selected": 201,
+    "n_pool": 201,
+    "dedup": {
+      "prior": 0,
+      "dup": 0,
+      "prefilter_prior": 437,
+      "prefilter_eval": 33
+    },
+    "pool_sec": 7.8,
+    "repos_with_candidates": 1
+  },
+  "note": "other downstream repos were left untouched per 2026-12-15 follow-up; only aura-runner latest main is scanned for m4-r37+"
+}

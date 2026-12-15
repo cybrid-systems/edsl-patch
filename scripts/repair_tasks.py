@@ -99,13 +99,16 @@ def row_to_task(row: dict) -> dict | None:
 
 
 def build(out: Path, repos: list[tuple[str, Path]], n: int, per_repo: int, workers: int, seed: int,
-          eval_path: Path, allow_training: bool, exclude: list[Path]) -> dict:
+          eval_path: Path, allow_training: bool, exclude: list[Path], *,
+          bugfix_only: bool = False, bugfix_max_commits: int = 0, bugfix_max_rows: int = 0) -> dict:
     host = resolve_host()
     host.activate()
     selftest(host)
     if out.exists():
         raise SystemExit(f"repair_tasks: {out} exists; pools are written once")
     ek = eval_keys(eval_path)
+    for ep in sorted((ROOT / "eval" / "repair").glob("*/eval.jsonl")):
+        ek |= eval_keys(ep)
     tk, train_stats = training_keys()
     xk = explicit_keys(exclude)
     forbid = set(ek) | set(xk)
@@ -121,17 +124,25 @@ def build(out: Path, repos: list[tuple[str, Path]], n: int, per_repo: int, worke
             stats["repos"][name] = {"missing": True}
             continue
         rstats: dict = {}
-        # Bugfix commits first.
+        # Bugfix commits first: all matching commits (max_commits=0) unless explicitly capped.
+        bstats: dict = {}
         try:
-            bugs = bugfix_rows(name, repo, host, max_commits=40, max_rows=per_repo)
+            bugs = bugfix_rows(name, repo, host,
+                               max_commits=bugfix_max_commits,
+                               max_rows=(bugfix_max_rows if bugfix_only else per_repo),
+                               stats=bstats)
         except Exception as e:  # noqa: BLE001
             bugs = []
             rstats["bugfix_error"] = str(e)[:120]
+        rstats["bugfix_raw"] = len(bugs)
+        rstats["bugfix_diag"] = bstats
         bug_kept = 0
+        bug_skip_forbid = 0
         for row in bugs:
             m = row.get("meta") or {}
             k1, k2 = body_key(m.get("name", ""), m.get("gold_body", "")), body_key(m.get("name", ""), m.get("bad_body", ""))
             if {k1, k2} & forbid or {k1, k2} & seen:
+                bug_skip_forbid += 1
                 continue
             t = row_to_task(row)
             if t:
@@ -139,27 +150,33 @@ def build(out: Path, repos: list[tuple[str, Path]], n: int, per_repo: int, worke
                 tasks.append(t)
                 bug_kept += 1
         rstats["bugfix"] = bug_kept
-        # Injected bugs (injection_rows filters target gold against `keys`).
-        inj_rows, jst = injection_rows(name, repo, host, forbid | seen, workers, cap=per_repo, seed=seed)
+        rstats["bugfix_skip_forbid"] = bug_skip_forbid
         inj_kept = 0
-        for row in inj_rows:
-            m = row.get("meta") or {}
-            k1, k2 = body_key(m.get("name", ""), m.get("gold_body", "")), body_key(m.get("name", ""), m.get("bad_body", ""))
-            if {k1, k2} & forbid or {k1, k2} & seen:
-                continue
-            t = row_to_task(row)
-            if t:
-                seen |= {k1, k2}
-                tasks.append(t)
-                inj_kept += 1
-        rstats.update({"injection": inj_kept, "candidates": jst.get("candidates"), "closed": jst.get("closed")})
+        if not bugfix_only:
+            # Injected bugs (injection_rows filters targets against `keys` before its per-repo cap).
+            inj_rows, jst = injection_rows(name, repo, host, forbid | seen, workers, cap=per_repo, seed=seed)
+            for row in inj_rows:
+                m = row.get("meta") or {}
+                k1, k2 = body_key(m.get("name", ""), m.get("gold_body", "")), body_key(m.get("name", ""), m.get("bad_body", ""))
+                if {k1, k2} & forbid or {k1, k2} & seen:
+                    continue
+                t = row_to_task(row)
+                if t:
+                    seen |= {k1, k2}
+                    tasks.append(t)
+                    inj_kept += 1
+            rstats.update({"injection": inj_kept, "candidates": jst.get("candidates"), "closed": jst.get("closed")})
+        else:
+            rstats.update({"injection": 0, "candidates": 0, "closed": 0})
         stats["repos"][name] = rstats
-        print(f"repair_tasks: {name} bugfix={bug_kept} injection={inj_kept}", file=sys.stderr, flush=True)
-        if len(tasks) >= n:
+        print(f"repair_tasks: {name} bugfix_raw={len(bugs)} bugfix={bug_kept} injection={inj_kept}", file=sys.stderr, flush=True)
+        if n > 0 and len(tasks) >= n:
             break
     tasks.sort(key=lambda t: (str(t.get("repo")), t["name"], norm_body(t["body"]), norm_body(t["bad_body"])))
-    tasks = tasks[:n]
-    if len(tasks) < 20:
+    if n > 0:
+        tasks = tasks[:n]
+    min_needed = 1 if bugfix_only else 20
+    if len(tasks) < min_needed:
         raise SystemExit(f"repair_tasks: only {len(tasks)} candidates")
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("x", encoding="utf-8") as fh:
@@ -187,6 +204,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-training-overlap", action="store_true")
     ap.add_argument("--exclude", action="append", type=Path, default=[])
     ap.add_argument("--repo", action="append", default=[], help="name=path")
+    ap.add_argument("--bugfix-only", action="store_true", help="only mine bugfix commits, no injected bugs")
+    ap.add_argument("--bugfix-max-commits", type=int, default=0, help="limit fix-like commits per repo (0=all)")
+    ap.add_argument("--bugfix-max-rows", type=int, default=0, help="limit bugfix rows per repo (0=all)")
     a = ap.parse_args(argv)
     repos = DEFAULT_REPOS
     if a.repo:
@@ -194,7 +214,8 @@ def main(argv: list[str] | None = None) -> int:
         for spec in a.repo:
             name, _, path = spec.partition("=")
             repos.append((name, Path(path)))
-    build(a.out, repos, a.n, a.per_repo, a.workers, a.seed, a.eval, a.allow_training_overlap, a.exclude)
+    build(a.out, repos, a.n, a.per_repo, a.workers, a.seed, a.eval, a.allow_training_overlap, a.exclude,
+          bugfix_only=a.bugfix_only, bugfix_max_commits=a.bugfix_max_commits, bugfix_max_rows=a.bugfix_max_rows)
     return 0
 
 
