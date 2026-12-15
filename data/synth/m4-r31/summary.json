@@ -1,0 +1,383 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 588e2fde8",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 44,
+  "pool_dedup": {
+    "prior": 1253,
+    "dup": 0,
+    "eval": 5
+  },
+  "pool_sec": 23.0,
+  "pool_repos": [
+    {
+      "repo": "aura-aima",
+      "head": "511726901da3b777b96309fa23e71d16411f8aa0",
+      "defines": 104,
+      "tried": 104,
+      "closed": 58,
+      "drop": {
+        "no-callee": 37,
+        "identity-error": 7,
+        "context-load": 2
+      }
+    },
+    {
+      "repo": "aura-coder",
+      "head": "2aa03ea5331c05e74c159d7ed194dd67edadc177",
+      "defines": 24,
+      "tried": 24,
+      "closed": 10,
+      "drop": {
+        "no-callee": 12,
+        "identity-reject": 2
+      }
+    },
+    {
+      "repo": "aura-harness",
+      "head": "ad89b3e5ec1dbe17778df3abf16fd0dd608b3823",
+      "defines": 291,
+      "tried": 291,
+      "closed": 78,
+      "drop": {
+        "no-callee": 98,
+        "identity-reject": 74,
+        "context-load": 34,
+        "identity-error": 7
+      }
+    },
+    {
+      "repo": "aura-kernel-sink",
+      "head": "f089a4a38fdf994f170fcd927d2fe9c2bd5cf3a4",
+      "defines": 224,
+      "tried": 224,
+      "closed": 95,
+      "drop": {
+        "no-callee": 94,
+        "identity-reject": 22,
+        "identity-error": 8,
+        "context-load": 5
+      }
+    },
+    {
+      "repo": "aura-pad",
+      "head": "3cf0f86e7d58d7b61e2c6dd51e1fe23e887c5495",
+      "defines": 1270,
+      "tried": 224,
+      "closed": 120,
+      "drop": {
+        "no-callee": 65,
+        "identity-reject": 25,
+        "abs-path": 13
+      }
+    },
+    {
+      "repo": "aura-redis",
+      "head": "c66ba65d768306d1ff430db8f7b1ab7290e94a2d",
+      "defines": 138,
+      "tried": 138,
+      "closed": 95,
+      "drop": {
+        "no-callee": 39,
+        "identity-reject": 4
+      }
+    },
+    {
+      "repo": "aura-rl-sutton",
+      "head": "115d803cd73c59a097fff9e5608218eb02178542",
+      "defines": 423,
+      "tried": 196,
+      "closed": 120,
+      "drop": {
+        "context-load": 33,
+        "no-callee": 43
+      }
+    },
+    {
+      "repo": "aura-rocks",
+      "head": "9508f573405eb06d63490042d6b6f89a4b1895ec",
+      "defines": 321,
+      "tried": 220,
+      "closed": 120,
+      "drop": {
+        "no-callee": 67,
+        "identity-reject": 7,
+        "context-load": 21
+      }
+    },
+    {
+      "repo": "aura-runner",
+      "head": "f8988e615603fb7049ec167e8c4e86c647e2dc53",
+      "defines": 1318,
+      "tried": 211,
+      "closed": 120,
+      "drop": {
+        "no-callee": 63,
+        "context-load": 11,
+        "identity-reject": 12
+      }
+    },
+    {
+      "repo": "aura-memory",
+      "head": "c1db3925ffbf02cc5f63b072c84c1fc55f8e55e4",
+      "defines": 534,
+      "tried": 278,
+      "closed": 120,
+      "drop": {
+        "no-callee": 115,
+        "context-load": 37
+      }
+    },
+    {
+      "repo": "aura-scm-agents",
+      "head": "013516acdfb190afa9333f339c28206fdc12b03c",
+      "defines": 157,
+      "tried": 157,
+      "closed": 42,
+      "drop": {
+        "no-callee": 48,
+        "context-load": 55,
+        "identity-error": 4,
+        "identity-reject": 8
+      }
+    },
+    {
+      "repo": "aura-eda-agents",
+      "head": "aff04f5218cb4addaefbaef9ad690100cd9bfdf0",
+      "defines": 31,
+      "tried": 31,
+      "closed": 9,
+      "drop": {
+        "no-callee": 11,
+        "identity-reject": 11
+      }
+    },
+    {
+      "repo": "aura-kernel-agents",
+      "head": "05b4ec18bc631a013ad4a298a3e6c4ff7c2f1b92",
+      "defines": 18,
+      "tried": 18,
+      "closed": 3,
+      "drop": {
+        "no-callee": 11,
+        "identity-reject": 4
+      }
+    },
+    {
+      "repo": "aura-starter-kits",
+      "head": "897a344620c448f949b60473b20e18c7c76b18e1",
+      "defines": 26,
+      "tried": 26,
+      "closed": 16,
+      "drop": {
+        "no-callee": 8,
+        "identity-error": 2
+      }
+    },
+    {
+      "repo": "aura-typeplay",
+      "head": "786738a927763dc47ac9a73129ee867e4b2b0ba0",
+      "defines": 19,
+      "tried": 19,
+      "closed": 9,
+      "drop": {
+        "no-callee": 10
+      }
+    },
+    {
+      "repo": "aura-maintainer",
+      "head": "0d030ad09122a57c732ebeb6f0d46814de68a6de",
+      "defines": 6,
+      "tried": 6,
+      "closed": 0,
+      "drop": {
+        "no-callee": 2,
+        "context-load": 1,
+        "identity-reject": 3
+      }
+    },
+    {
+      "repo": "aura-insight",
+      "head": "fa64aa2609e6883fcd0683fdcb057208028da305",
+      "defines": 77,
+      "tried": 77,
+      "closed": 47,
+      "drop": {
+        "no-callee": 24,
+        "identity-reject": 6
+      }
+    },
+    {
+      "repo": "aura-perf",
+      "head": "a3350891fe1f29b83c3f1b8b55f71b5e1eeccb74",
+      "defines": 563,
+      "tried": 348,
+      "closed": 120,
+      "drop": {
+        "no-callee": 115,
+        "context-load": 95,
+        "identity-reject": 15
+      }
+    },
+    {
+      "repo": "aura-agents",
+      "head": "1ae4fc75f1293f6c3cc296e58bcbeab022cff50c",
+      "defines": 796,
+      "tried": 224,
+      "closed": 120,
+      "drop": {
+        "no-callee": 71,
+        "identity-reject": 19,
+        "context-load": 14
+      }
+    }
+  ],
+  "defines": 44,
+  "defines_planned": 44,
+  "workers": 8,
+  "wall_sec": 1311.4,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 158961,
+    "completion_tokens": 631659,
+    "calls": 176
+  },
+  "contexts": 44,
+  "attempts": 132,
+  "accepted": 97,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 87,
+    "KEEP_WEAK": 10,
+    "ROLLBACK": 35
+  },
+  "tasks": {
+    "locate": {
+      "n": 44,
+      "judged": 44,
+      "schema_ok": 41,
+      "pass": 41,
+      "pass_rate_judged": 0.932,
+      "exact": 0,
+      "labels": {
+        "KEEP": 41,
+        "ROLLBACK": 3
+      },
+      "fail_reasons": {
+        "schema": 3
+      },
+      "latency_p50": 32.4,
+      "by_repo": {
+        "aura-pad": {
+          "n": 24,
+          "pass": 23
+        },
+        "aura-runner": {
+          "n": 14,
+          "pass": 13
+        },
+        "aura-rl-sutton": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-agents": {
+          "n": 5,
+          "pass": 4
+        }
+      }
+    },
+    "deps": {
+      "n": 44,
+      "judged": 44,
+      "schema_ok": 40,
+      "pass": 37,
+      "pass_rate_judged": 0.841,
+      "exact": 0,
+      "labels": {
+        "KEEP": 37,
+        "ROLLBACK": 7
+      },
+      "fail_reasons": {
+        "schema": 4,
+        "deps-mismatch": 2,
+        "body-changed": 1
+      },
+      "latency_p50": 14.32,
+      "by_repo": {
+        "aura-pad": {
+          "n": 24,
+          "pass": 21
+        },
+        "aura-runner": {
+          "n": 14,
+          "pass": 12
+        },
+        "aura-rl-sutton": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-agents": {
+          "n": 5,
+          "pass": 3
+        }
+      }
+    },
+    "fill": {
+      "n": 44,
+      "judged": 44,
+      "schema_ok": 35,
+      "pass": 19,
+      "pass_rate_judged": 0.432,
+      "exact": 2,
+      "labels": {
+        "KEEP_WEAK": 10,
+        "ROLLBACK": 25,
+        "KEEP": 9
+      },
+      "fail_reasons": {
+        "schema": 1,
+        "truncated": 8,
+        "behavior-diff": 13,
+        "host-reject": 3
+      },
+      "latency_p50": 81.09,
+      "by_repo": {
+        "aura-pad": {
+          "n": 24,
+          "pass": 10
+        },
+        "aura-runner": {
+          "n": 14,
+          "pass": 6
+        },
+        "aura-rl-sutton": {
+          "n": 1,
+          "pass": 1
+        },
+        "aura-agents": {
+          "n": 5,
+          "pass": 2
+        }
+      },
+      "behavior": {
+        "no-signal": 10,
+        "pass": 9,
+        "fail": 13
+      }
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 894352,
+    "rows_added": 273,
+    "warnings": [],
+    "data_bytes": 63316131
+  }
+}
