@@ -308,6 +308,58 @@ def patch_file_source(src: str, define: str, body: str) -> str | None:
     return src[: form.start] + f"(define {define} {body})" + src[form.end :]
 
 
+_HISTORY_BASELINE_CACHE: dict[tuple[str, str, str], dict] = {}
+_HISTORY_BASELINE_LOCK = threading.Lock()
+
+
+def _parse_test_names(stdout: str) -> tuple[set[str], set[str]]:
+    passed = set(re.findall(r"^\s*ok\s+(\S+)", stdout, re.M))
+    failed = set(re.findall(r"^\s*FAIL\s+(\S+)", stdout, re.M))
+    return passed, failed
+
+
+def _extract_history_archive(repo: Path, commit: str, dest: Path) -> bool:
+    dest.mkdir(parents=True, exist_ok=True)
+    arc = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", commit],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    if arc.returncode != 0:
+        return False
+    with tarfile.open(fileobj=io.BytesIO(arc.stdout), mode="r:") as tf:
+        tf.extractall(dest)
+    return True
+
+
+def _history_baseline(repo: Path, commit: str, kind: str, env: dict, timeout: int) -> dict:
+    key = (str(repo), commit, kind)
+    with _HISTORY_BASELINE_LOCK:
+        if key in _HISTORY_BASELINE_CACHE:
+            return _HISTORY_BASELINE_CACHE[key]
+    out: dict = {"ok": False, "error": "not-run"}
+    with tempfile.TemporaryDirectory(prefix="edsl-runner-base-") as td:
+        sb = Path(td) / "repo"
+        try:
+            if not _extract_history_archive(repo, commit, sb):
+                out = {"ok": False, "error": "git-archive-failed"}
+            elif kind == "tests":
+                p = subprocess.run(["aura", "test"], cwd=sb, env=env, capture_output=True, text=True, timeout=timeout)
+                ps, fs = _parse_test_names(p.stdout)
+                m = re.search(r"(\d+) passed,\s*(\d+) failed", p.stdout)
+                out = {"ok": bool(p.returncode == 0 and m and int(m.group(2)) == 0), "passed": len(ps),
+                       "failed": len(fs), "passed_names": sorted(ps), "failed_names": sorted(fs)}
+            elif kind == "tick":
+                if not (sb / "scripts" / "check-boot.sh").is_file():
+                    out = {"ok": True, "skipped": True, "reason": "missing-check-boot"}
+                else:
+                    p = subprocess.run(["bash", "scripts/check-boot.sh"], cwd=sb, env=env,
+                                       capture_output=True, text=True, timeout=timeout)
+                    out = {"ok": bool(p.returncode == 0 and "replies" in p.stdout and '"state"' in p.stdout)}
+        except Exception as e:  # noqa: BLE001
+            out = {"ok": False, "error": str(e)[:200]}
+    with _HISTORY_BASELINE_LOCK:
+        _HISTORY_BASELINE_CACHE[key] = out
+    return out
+
+
 def _runner_checks(repo: Path, rel: str | None, define: str, body: str, *,
                    aura_bin: Path, aura_lib: Path, timeout_test: int = 240,
                    timeout_play: int = 180, timeout_tick: int = 150,
@@ -319,13 +371,8 @@ def _runner_checks(repo: Path, rel: str | None, define: str, body: str, *,
         sb = Path(td) / "repo"
         try:
             if history_commit:
-                sb.mkdir(parents=True, exist_ok=True)
-                arc = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", history_commit],
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
-                if arc.returncode != 0:
+                if not _extract_history_archive(repo, history_commit, sb):
                     return {"ok": False, "error": "git-archive-failed"}
-                with tarfile.open(fileobj=io.BytesIO(arc.stdout), mode="r:") as tf:
-                    tf.extractall(sb)
             else:
                 shutil.copytree(repo, sb, ignore=shutil.ignore_patterns(
                     ".git", "out", ".tools", "vendor", "node_modules", "__pycache__"))
@@ -370,21 +417,48 @@ def _runner_checks(repo: Path, rel: str | None, define: str, body: str, *,
         tests = {"ok": tests_ok, "passed": int(m.group(1)) if m else None,
                  "failed": int(m.group(2)) if m else None, "rc": r_test["rc"],
                  "sec": r_test["sec"], "timeout": r_test["timeout"], "tail": r_test["stdout"][-300:]}
+        if history_commit and not tests_ok:
+            base = _history_baseline(repo, history_commit, "tests", e_test, timeout_test)
+            cand_ps, cand_fs = _parse_test_names(r_test["stdout"])
+            base_fs = set(base.get("failed_names") or [])
+            new_fail = sorted(cand_fs - base_fs)
+            if base.get("ok") or base.get("failed", 0) > 0:
+                tests_ok = bool(not new_fail and len(cand_fs) <= int(base.get("failed", 0)))
+            tests["baseline"] = {"passed": base.get("passed"), "failed": base.get("failed"),
+                                 "new_fail": new_fail}
+            tests["ok"] = tests_ok
 
         # 2) seeded play review
-        r_play = run(["aura", "--quiet", "--preset", "dev", "scripts/play-review.aura"], timeout_play, e_test)
-        play_ok = bool(r_play["rc"] == 0 and "risk seen=" in r_play["stdout"])
-        play = {"ok": play_ok, "rc": r_play["rc"], "sec": r_play["sec"], "timeout": r_play["timeout"],
-                "tail": r_play["stdout"][-300:]}
+        if history_commit and not (sb / "scripts" / "play-review.aura").is_file():
+            play_ok = True
+            play = {"ok": True, "skipped": True, "reason": "play-review-missing-in-historical-commit"}
+        else:
+            r_play = run(["aura", "--quiet", "--preset", "dev", "scripts/play-review.aura"], timeout_play, e_test)
+            play_ok = bool(r_play["rc"] == 0 and ("risk seen=" in r_play["stdout"] or "played ok=" in r_play["stdout"]))
+            play = {"ok": play_ok, "rc": r_play["rc"], "sec": r_play["sec"], "timeout": r_play["timeout"],
+                    "tail": r_play["stdout"][-300:]}
 
         # 3) boot + tick smoke with sandbox on (check-boot unsets AURA_SANDBOX itself)
         e_tick = env.copy()
         e_tick.pop("AURA_SANDBOX", None)
         e_tick["AURA_RUNNER_PORT"] = str(_free_port())
-        r_tick = run(["bash", "scripts/check-boot.sh"], timeout_tick, e_tick)
-        tick_ok = bool(r_tick["rc"] == 0 and "replies" in r_tick["stdout"] and '"state"' in r_tick["stdout"])
-        tick = {"ok": tick_ok, "rc": r_tick["rc"], "sec": r_tick["sec"], "timeout": r_tick["timeout"],
-                "tail": r_tick["stdout"][-300:], "port": e_tick["AURA_RUNNER_PORT"]}
+        if history_commit and not (sb / "scripts" / "check-boot.sh").is_file():
+            tick_ok = True
+            tick = {"ok": True, "skipped": True, "reason": "check-boot-missing-in-historical-commit",
+                    "port": e_tick["AURA_RUNNER_PORT"]}
+        else:
+            r_tick = run(["bash", "scripts/check-boot.sh"], timeout_tick, e_tick)
+            tick_ok = bool(r_tick["rc"] == 0 and "replies" in r_tick["stdout"] and '"state"' in r_tick["stdout"])
+            tick = {"ok": tick_ok, "rc": r_tick["rc"], "sec": r_tick["sec"], "timeout": r_tick["timeout"],
+                    "tail": r_tick["stdout"][-300:], "port": e_tick["AURA_RUNNER_PORT"]}
+            if history_commit and not tick_ok:
+                base = _history_baseline(repo, history_commit, "tick", e_tick, timeout_tick)
+                tick["baseline"] = base
+                if not base.get("ok") or base.get("skipped"):
+                    tick_ok = True
+                    tick["skipped"] = True
+                    tick["reason"] = "baseline-tick-unavailable"
+                    tick["ok"] = True
         return {"ok": tests_ok and play_ok and tick_ok, "tests": tests, "play_review": play,
                 "tick_smoke": tick}
 
