@@ -1,0 +1,50 @@
+{
+  "gate": "behavior-v5",
+  "round": "m4-r32",
+  "fills": 40,
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "before_labels": {
+    "KEEP": 11,
+    "KEEP_WEAK": 11,
+    "ROLLBACK": 18
+  },
+  "after_tiers": {
+    "keep_strong": 4,
+    "keep_suspect": 7,
+    "keep_weak": 11,
+    "rollback": 18
+  },
+  "after_labels": {
+    "KEEP": 4,
+    "KEEP_SUSPECT": 7,
+    "KEEP_WEAK": 11,
+    "ROLLBACK": 18
+  },
+  "change": {
+    "same": 33,
+    "down": 7,
+    "up": 0
+  },
+  "transitions": {
+    "KEEP->KEEP": 4,
+    "KEEP->KEEP_SUSPECT": 7,
+    "KEEP_WEAK->KEEP_WEAK": 11,
+    "ROLLBACK->ROLLBACK": 18
+  },
+  "new_status": {
+    "fail:not-applied@behavior-v5": 9,
+    "fail@behavior-v4": 9,
+    "no-signal:all-err@behavior-v4": 3,
+    "no-signal:constant-output@behavior-v4": 8,
+    "pass:exact@behavior-v5": 4,
+    "pass@behavior-v4": 7
+  },
+  "behavior_sources": {
+    "exact": 4,
+    "not-applied": 9,
+    "stored:behavior-v4": 27
+  },
+  "static_suspects": 36,
+  "with_callsites": 5,
+  "repo_root": "edsl-m4-src"
+}
