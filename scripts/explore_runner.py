@@ -613,7 +613,6 @@ def summarize_run(intents: list[dict], attempts: list[dict], pairs: list[dict], 
     return {
         "issue": 101,
         "repo": "aura-runner",
-        "repo_path": str(repo),
         "commit": commit,
         "teacher": cfg.get("model") if cfg else None,
         "provider": cfg.get("provider") if cfg else None,
@@ -751,7 +750,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.write_partial:
         intents = _read_jsonl(intents_state)[: a.n_intents]
         attempts = _read_jsonl(attempts_state)
-        summary = write_outputs(a.out, intents, attempts, cfg={"model": a.model or "MiniMax-M4"}, repo=repo,
+        cfg = _load_cfg(a)
+        summary = write_outputs(a.out, intents, attempts, cfg=cfg, repo=repo,
                                 commit=commit, eval_sha=eval_sha, eval_keys=eval_keys,
                                 wall_sec=time.time() - t0, n_intents=a.n_intents, samples=a.samples,
                                 temperatures=temps)
