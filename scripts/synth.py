@@ -648,9 +648,12 @@ def prior_keys(paths: list[Path]) -> set[str]:
         for l in p.read_text(encoding="utf-8").splitlines():
             if not l.strip():
                 continue
-            m = json.loads(l).get("meta") or {}
+            r = json.loads(l)
+            m = r.get("meta") or {}
             if m.get("name") and m.get("gold_body"):
                 keys.add(_define_key_str(m["name"], m["gold_body"]))
+            elif r.get("define") and r.get("original_body"):
+                keys.add(_define_key_str(r["define"], r["original_body"]))
     return keys
 
 
@@ -803,6 +806,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tasks", default=",".join(TASKS))
     p.add_argument("--repair-pool", type=Path, default=None,
                    help="jsonl of repair candidates (bad context + symptom + gold body), for --tasks repair")
+    p.add_argument("--candidate-pool", type=Path, default=None,
+                   help="jsonl of prebuilt synth candidates (e.g. historical snapshots); skips --repo/--pool scanning")
     p.add_argument("--model", default=None, help=f"default: MINIMAX_MODEL from the env file, else {DEFAULT_MODEL}")
     p.add_argument("--provider", default="minimax", help="minimax | deepseek | openai-compatible")
     p.add_argument("--base-url", default=None)
@@ -895,7 +900,14 @@ def build_pool(args, workers: int):
     t_pool = time.time()
     prior = prior_keys(args.exclude)
     ek = frozen_eval_keys()
-    if getattr(args, "repair_pool", None):
+    if getattr(args, "candidate_pool", None):
+        pool = [json.loads(l) for l in args.candidate_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
+        try:
+            pool_label = str(args.candidate_pool.resolve().relative_to(Path(__file__).resolve().parents[1]))
+        except ValueError:
+            pool_label = args.candidate_pool.name
+        pool_stats.append({"candidate_pool": pool_label, "candidates": len(pool)})
+    elif getattr(args, "repair_pool", None):
         pool = [json.loads(l) for l in args.repair_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
         try:
             pool_label = str(args.repair_pool.resolve().relative_to(Path(__file__).resolve().parents[1]))
@@ -951,6 +963,9 @@ def build_pool(args, workers: int):
         if st.get("repo"):
             st["kept_after_dedup"] = kept_by_repo.get(st["repo"], 0)
             st["selected"] = sel_by_repo.get(st["repo"], 0)
+        elif "candidate_pool" in st or "repair_pool" in st:
+            st["kept_after_dedup"] = len(uniq)
+            st["selected"] = len(selected)
     dedup["prefilter_prior"] = sum(int(st.get("skipped_prior", 0)) for st in pool_stats)
     dedup["prefilter_eval"] = sum(int(st.get("skipped_eval", 0)) + int((st.get("drop") or {}).get("eval-context", 0))
                                   for st in pool_stats)

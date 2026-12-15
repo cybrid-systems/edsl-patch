@@ -140,7 +140,26 @@ def _prior_and_eval_keys(repo: Path, seed: int) -> tuple[set[str], set[tuple[str
 
 
 def select_closed_candidates(repo: Path, workers: int, seed: int, prior: set[str],
-                             ek: set[tuple[str, str]]) -> list[dict]:
+                             ek: set[tuple[str, str]], candidate_pool: Path | None = None) -> list[dict]:
+    if candidate_pool:
+        raw = [json.loads(l) for l in candidate_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
+        out, skipped_prior, skipped_eval, seen = [], 0, 0, set()
+        for c in raw:
+            k = synth.cand_key(c)
+            if k in prior:
+                skipped_prior += 1
+                continue
+            if k in seen:
+                continue
+            if synth.candidate_eval_overlap(c, ek):
+                skipped_eval += 1
+                continue
+            seen.add(k)
+            out.append(c)
+        print(f"explore_runner: history candidate_pool={len(raw)} kept={len(out)} "
+              f"skipped_prior={skipped_prior} skipped_eval={skipped_eval}",
+              file=sys.stderr, flush=True)
+        return out
     cands, st = synth.repo_candidates(
         repo, cap=0, seed=seed, min_body=80, max_body=1500, workers=workers,
         exclude_keys=prior, eval_keys=ek,
@@ -228,12 +247,12 @@ def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_
 def propose_intents(cfg: dict, intents_state: Path, repo: Path, repo_name: str, commit: str,
                     n_intents: int, seed: int, workers: int, prior: set[str],
                     ek: set[tuple[str, str]], state_lock: threading.Lock,
-                    max_tokens_propose: int = 4000) -> list[dict]:
+                    max_tokens_propose: int = 4000, candidate_pool: Path | None = None) -> list[dict]:
     intents = _read_jsonl(intents_state)
     if len(intents) >= n_intents:
         return intents[:n_intents]
     used = {(i["define"], _norm(i["original_body"])) for i in intents}
-    cands = select_closed_candidates(repo, workers, seed, prior, ek)
+    cands = select_closed_candidates(repo, workers, seed, prior, ek, candidate_pool=candidate_pool)
     # deterministic order; prefer candidates not already in state
     rng = random.Random(seed)
     rng.shuffle(cands)
@@ -696,6 +715,8 @@ def write_outputs(out: Path, intents: list[dict], attempts: list[dict], *, cfg: 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--repo", type=Path, required=True, help="aura-runner latest main checkout")
+    p.add_argument("--candidate-pool", type=Path, default=None,
+                   help="prebuilt history candidate pool JSONL (instead of scanning latest main)")
     p.add_argument("--out", type=Path, required=True, help="new round output dir (written once)")
     p.add_argument("--state-dir", type=Path, default=None)
     p.add_argument("--provider", default="minimax")
@@ -768,7 +789,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # 1) proposer
     intents = propose_intents(cfg, intents_state, repo, "aura-runner", commit, a.n_intents, a.seed,
-                              a.workers, prior, eval_keys, state_lock, max_tokens_propose=a.max_tokens_propose)
+                              a.workers, prior, eval_keys, state_lock, max_tokens_propose=a.max_tokens_propose,
+                              candidate_pool=a.candidate_pool)
     if synth._quota_out.is_set() and len(intents) < a.n_intents:
         print(f"explore_runner: quota hit during propose ({len(intents)}/{a.n_intents}); state saved", file=sys.stderr)
         return 6

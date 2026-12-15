@@ -392,10 +392,10 @@ def _probe_once(src: str, name: str, calls, watch: list[str]):
 
 
 def behavior_diff(name: str, gold_body: str, gold_src: str, bad_body: str, bad_src: str,
-                  callsites: list[list[str]] | None = None) -> dict | None:
+                  callsites: list[list[str]] | None = None, deadline_s: float = 5.0) -> dict | None:
     """First deterministic differential probe line where bad differs from gold (bounded time)."""
     import time as _time
-    deadline = _time.monotonic() + 5.0
+    deadline = _time.monotonic() + deadline_s
     c_gold = {"name": name, "body": gold_body, "source": gold_src}
     try:
         plan = plan_inputs(c_gold, callsites)
