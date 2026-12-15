@@ -1,0 +1,72 @@
+{
+  "round": "data/explore/runner-r2",
+  "issue": 101,
+  "repo": "aura-runner",
+  "commit": "858a9acb1a43544efd201612160d1b70cedf4d9d",
+  "counts": {
+    "intents": 20,
+    "trajectories": 40,
+    "sft": 3,
+    "pairs": 0,
+    "labels": {
+      "KEEP_WEAK": 14,
+      "ROLLBACK": 19,
+      "KEEP": 3,
+      "KEEP_SUSPECT": 4
+    },
+    "tiers": {
+      "keep_weak": 14,
+      "rollback": 19,
+      "keep_strong": 3,
+      "keep_suspect": 4
+    },
+    "negatives_retained": 37,
+    "api_failures": 0
+  },
+  "ids_unique": true,
+  "per_intent_samples": {
+    "explore-intent-6a58862be7e5": 2,
+    "explore-intent-c1865c70bf96": 2,
+    "explore-intent-4d2bbc3f25c7": 2,
+    "explore-intent-2e32dbe8b020": 2,
+    "explore-intent-3eb6ac1407d7": 2,
+    "explore-intent-03462dd72915": 2,
+    "explore-intent-0842d96ea044": 2,
+    "explore-intent-79e1db2b7332": 2,
+    "explore-intent-40804691e94c": 2,
+    "explore-intent-0241f9dc58a7": 2,
+    "explore-intent-399015f492eb": 2,
+    "explore-intent-c812a0d0915f": 2,
+    "explore-intent-9d339397efc5": 2,
+    "explore-intent-4eb06af8bde7": 2,
+    "explore-intent-83aa276347a7": 2,
+    "explore-intent-90074fb74c94": 2,
+    "explore-intent-d1c1c61d089a": 2,
+    "explore-intent-f6e73dd10df2": 2,
+    "explore-intent-4608075a5d60": 2,
+    "explore-intent-6f64110405b2": 2
+  },
+  "temperatures_ok": true,
+  "sft_tier_ok": true,
+  "pairs_chosen_tier_ok": true,
+  "replay_sft": {
+    "n": 3,
+    "ok": 3,
+    "failures": []
+  },
+  "dedup": {
+    "eval_keys": 440,
+    "training_keys": 8055,
+    "intent_target_eval_overlap": 0,
+    "intent_target_training_overlap": 0,
+    "trajectory_answer_eval_overlap": 0,
+    "trajectory_answer_training_overlap": 0,
+    "intent_target_r1_overlap": 0,
+    "trajectory_answer_r1_overlap": 0
+  },
+  "secret_scan": {
+    "key_hits": [],
+    "absolute_path_hits": []
+  },
+  "all_ok": true
+}
