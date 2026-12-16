@@ -1,0 +1,31 @@
+{
+  "round": "runner-r4",
+  "kind": "explore",
+  "attempts": 40,
+  "accepted": 5,
+  "labels": {
+    "KEEP_WEAK": 15,
+    "ROLLBACK": 20,
+    "KEEP": 5
+  },
+  "replay": {
+    "n": 5,
+    "ok": 5,
+    "bad": []
+  },
+  "ids_unique_attempts": true,
+  "ids_unique_accepted": true,
+  "dedup": {
+    "eval_keys": 440,
+    "prior_history_target_keys": 6381,
+    "target_eval_overlap": 0,
+    "target_prior_overlap": 0,
+    "target_eval_overlap_samples": [],
+    "target_prior_overlap_samples": []
+  },
+  "leak_files": [],
+  "teachers": [
+    "MiniMax-M4"
+  ],
+  "all_ok": true
+}
