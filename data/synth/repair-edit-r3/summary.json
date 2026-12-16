@@ -1,0 +1,124 @@
+{
+  "model": "deepseek-flash",
+  "host": "aura nightly 352ffdd77",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 76,
+  "pool_dedup": {
+    "prior": 232,
+    "dup": 2,
+    "eval": 7,
+    "prefilter_prior": 0,
+    "prefilter_eval": 0
+  },
+  "pool_sec": 1.0,
+  "pool_repos": [
+    {
+      "repair_pool": "history-edit-pool-v1.jsonl",
+      "candidates": 317,
+      "kept_after_dedup": 76,
+      "selected": 60
+    }
+  ],
+  "defines": 60,
+  "defines_planned": 60,
+  "workers": 8,
+  "wall_sec": 175.3,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 116007,
+    "completion_tokens": 348514,
+    "calls": 60
+  },
+  "contexts": 60,
+  "attempts": 60,
+  "accepted": 24,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP_WEAK": 14,
+    "ROLLBACK": 36,
+    "KEEP_SUSPECT": 10
+  },
+  "tasks": {
+    "repair": {
+      "n": 60,
+      "judged": 60,
+      "schema_ok": 58,
+      "pass": 24,
+      "pass_rate_judged": 0.4,
+      "exact": 0,
+      "labels": {
+        "KEEP_WEAK": 14,
+        "ROLLBACK": 36,
+        "KEEP_SUSPECT": 10
+      },
+      "fail_reasons": {
+        "parse": 1,
+        "not-rebind": 5,
+        "host-reject": 12,
+        "behavior-diff": 15,
+        "schema": 1,
+        "wrong-target": 2
+      },
+      "latency_p50": 16.69,
+      "by_repo": {
+        "aura-runner": {
+          "n": 60,
+          "pass": 24
+        }
+      },
+      "behavior": {
+        "no-signal": 14,
+        "pass": 10,
+        "fail": 15
+      },
+      "by_source": {
+        "feature": {
+          "n": 48,
+          "pass": 17,
+          "tiers": {
+            "KEEP_WEAK": 9,
+            "ROLLBACK": 31,
+            "KEEP_SUSPECT": 8
+          }
+        },
+        "refactor": {
+          "n": 2,
+          "pass": 2,
+          "tiers": {
+            "KEEP_SUSPECT": 2
+          }
+        },
+        "perf": {
+          "n": 9,
+          "pass": 4,
+          "tiers": {
+            "ROLLBACK": 5,
+            "KEEP_WEAK": 4
+          }
+        },
+        "bugfix": {
+          "n": 1,
+          "pass": 1,
+          "tiers": {
+            "KEEP_WEAK": 1
+          }
+        }
+      },
+      "by_injection": {}
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 1102702,
+    "rows_added": 144,
+    "warnings": [],
+    "data_bytes": 80385181
+  }
+}
