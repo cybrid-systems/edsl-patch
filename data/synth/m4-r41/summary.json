@@ -1,0 +1,141 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 352ffdd77",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 404,
+  "pool_dedup": {
+    "prior": 76,
+    "dup": 0,
+    "prefilter_prior": 0,
+    "prefilter_eval": 0
+  },
+  "pool_sec": 0.6,
+  "pool_repos": [
+    {
+      "candidate_pool": "history-synth-pool-v1.jsonl",
+      "candidates": 480,
+      "kept_after_dedup": 404,
+      "selected": 360
+    }
+  ],
+  "defines": 84,
+  "defines_planned": 360,
+  "workers": 8,
+  "wall_sec": 2362.0,
+  "runs": 2,
+  "usage": {
+    "prompt_tokens": 392255,
+    "completion_tokens": 1387720,
+    "calls": 324
+  },
+  "contexts": 84,
+  "attempts": 252,
+  "accepted": 180,
+  "dropped_abs_path": 0,
+  "labels": {
+    "KEEP": 156,
+    "KEEP_WEAK": 24,
+    "DROP": 12,
+    "ROLLBACK": 60
+  },
+  "tasks": {
+    "locate": {
+      "n": 84,
+      "judged": 80,
+      "schema_ok": 71,
+      "pass": 69,
+      "pass_rate_judged": 0.863,
+      "exact": 0,
+      "labels": {
+        "KEEP": 69,
+        "DROP": 4,
+        "ROLLBACK": 11
+      },
+      "fail_reasons": {
+        "describe-failed": 4,
+        "schema": 9,
+        "body-changed": 2
+      },
+      "latency_p50": 28.1,
+      "by_repo": {
+        "aura-runner": {
+          "n": 84,
+          "pass": 69
+        }
+      }
+    },
+    "deps": {
+      "n": 84,
+      "judged": 80,
+      "schema_ok": 71,
+      "pass": 68,
+      "pass_rate_judged": 0.85,
+      "exact": 0,
+      "labels": {
+        "KEEP": 68,
+        "DROP": 4,
+        "ROLLBACK": 12
+      },
+      "fail_reasons": {
+        "describe-failed": 4,
+        "schema": 9,
+        "deps-mismatch": 2,
+        "body-changed": 1
+      },
+      "latency_p50": 16.32,
+      "by_repo": {
+        "aura-runner": {
+          "n": 84,
+          "pass": 68
+        }
+      }
+    },
+    "fill": {
+      "n": 84,
+      "judged": 80,
+      "schema_ok": 67,
+      "pass": 43,
+      "pass_rate_judged": 0.537,
+      "exact": 3,
+      "labels": {
+        "KEEP_WEAK": 24,
+        "DROP": 4,
+        "KEEP": 19,
+        "ROLLBACK": 37
+      },
+      "fail_reasons": {
+        "describe-failed": 4,
+        "host-reject": 7,
+        "truncated": 13,
+        "not-rebind": 2,
+        "behavior-diff": 15
+      },
+      "latency_p50": 150.94,
+      "by_repo": {
+        "aura-runner": {
+          "n": 84,
+          "pass": 43
+        }
+      },
+      "behavior": {
+        "no-signal": 24,
+        "pass": 19,
+        "fail": 15
+      }
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 2015418,
+    "rows_added": 516,
+    "warnings": [],
+    "data_bytes": 75295142
+  }
+}
