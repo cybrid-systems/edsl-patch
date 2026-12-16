@@ -524,7 +524,8 @@ def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dic
     form_key = c.get("form") or (c["name"] + "\0" + str(c.get("bad_body") or ""))
     for task in tasks:
         src, intent = task_prompt(task, c, desc or "?")
-        base_prompt_id = "syn-" + task + "-" + hashlib.sha256((form_key + task).encode()).hexdigest()[:12]
+        id_key = form_key + (("\0" + str(c.get("symptom") or "")) if task == "repair" else "")
+        base_prompt_id = "syn-" + task + "-" + hashlib.sha256((id_key + task).encode()).hexdigest()[:12]
         for si in range(max(1, samples)):
             temp = sample_temperatures[si % len(sample_temperatures)] if sample_temperatures else 0.2
             info: dict = {}
@@ -642,7 +643,7 @@ def _define_key_str(name: str, body: str) -> str:
 
 
 def prior_keys(paths: list[Path]) -> set[str]:
-    """(name, normalized gold body) of defines earlier rounds already used."""
+    """(name, normalized gold/bad body) of defines earlier rounds already used."""
     keys: set[str] = set()
     for p in paths:
         for l in p.read_text(encoding="utf-8").splitlines():
@@ -652,7 +653,15 @@ def prior_keys(paths: list[Path]) -> set[str]:
             m = r.get("meta") or {}
             if m.get("name") and m.get("gold_body"):
                 keys.add(_define_key_str(m["name"], m["gold_body"]))
-            elif r.get("define") and r.get("original_body"):
+            if m.get("name") and m.get("bad_body"):
+                keys.add(_define_key_str(m["name"], m["bad_body"]))
+            if m.get("name") and m.get("old_body"):
+                keys.add(_define_key_str(m["name"], m["old_body"]))
+            if r.get("name") and r.get("body"):
+                keys.add(_define_key_str(r["name"], r["body"]))
+            if r.get("name") and r.get("bad_body"):
+                keys.add(_define_key_str(r["name"], r["bad_body"]))
+            if r.get("define") and r.get("original_body"):
                 keys.add(_define_key_str(r["define"], r["original_body"]))
     return keys
 
@@ -930,7 +939,8 @@ def build_pool(args, workers: int):
     uniq = []
     for c in pool:
         k = cand_key(c)
-        if k in prior:
+        bad_k = _define_key_str(c["name"], c["bad_body"]) if c.get("name") and c.get("bad_body") else None
+        if k in prior or (bad_k and bad_k in prior):
             dedup["prior"] += 1
             continue
         if k in seen:

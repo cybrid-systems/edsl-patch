@@ -104,3 +104,23 @@ class CandidatePoolCompat(unittest.TestCase):
             self.assertEqual(n_pool, 1)
             self.assertEqual(stats[0]["candidate_pool"], "pool.jsonl")
             self.assertEqual(stats[0]["kept_after_dedup"], 1)
+
+
+class RepairPoolDedup(unittest.TestCase):
+    def test_build_pool_filters_prior_bad_body(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            task = {"name": "f", "body": "(lambda (x) (+ x 2))", "bad_body": "(lambda (x) (+ x 1))",
+                    "source": "(define f (lambda (x) (+ x 1)))\n", "gold_source": "",
+                    "symptom": "wrong", "repo": "aura-runner", "source_type": "bugfix"}
+            pool = d / "pool.jsonl"
+            pool.write_text(json.dumps(task) + "\n", encoding="utf-8")
+            exp = d / "intents.jsonl"
+            exp.write_text(json.dumps({"define": "f", "original_body": "(lambda (x) (+ x 1))"}) + "\n", encoding="utf-8")
+            args = SimpleNamespace(candidate_pool=None, repair_pool=pool, exclude=[exp], pool=[], repo=[],
+                                   per_repo_cap=0, n=10, seed=1, min_body=1, max_body=5000)
+            selected, n_pool, dedup, _sec, stats = synth.build_pool(args, 1)
+            self.assertEqual(selected, [])
+            self.assertEqual(n_pool, 0)
+            self.assertEqual(stats[0]["repair_pool"], "pool.jsonl")
