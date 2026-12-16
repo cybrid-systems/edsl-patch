@@ -1,0 +1,47 @@
+{
+  "format": "runner-explore-v1",
+  "issue": 101,
+  "written_once": true,
+  "created": "2026-12-17T05:04:43+0800",
+  "command": "scripts/explore_runner.py",
+  "teacher": "deepseek-flash",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "repo": "aura-runner",
+  "commit": "858a9acb1a43544efd201612160d1b70cedf4d9d",
+  "eval": {
+    "version": "v1+v2",
+    "sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca"
+  },
+  "files": {
+    "intents.jsonl": {
+      "bytes": 99968,
+      "rows": 20,
+      "sha256": "bddfe5733c8528355fe7c78f128aa49dc1a25da7c0e728005312bc8ca03f98b8"
+    },
+    "trajectories.jsonl": {
+      "bytes": 291652,
+      "rows": 40,
+      "sha256": "fab1d62a779a59d961977da8a3afd6b9e2e17bd91887c901f9902387f939e1ef"
+    },
+    "pairs.jsonl": {
+      "bytes": 4026,
+      "rows": 1,
+      "sha256": "bc64475cc13bd3b5dd525c7bd28edbbbf564e2059e0b4013ad0ab8847ddf266e"
+    },
+    "sft.jsonl": {
+      "bytes": 32535,
+      "rows": 5,
+      "sha256": "c94e0f88134362a8260ed8c0d1c2a210a820248a9e01d83e48bf1a9ae008131a"
+    },
+    "summary.json": {
+      "bytes": 1660,
+      "rows": 77,
+      "sha256": "aa1888bd522b4f38a91ae0e062faafb32e4694ab936503acf304627d1ac56403"
+    },
+    "validation.json": {
+      "bytes": 575,
+      "rows": 31,
+      "sha256": "087fae72043687c5cbc6cd22fbdbc5274e0a896a95783177820c4c1ac8fcd341"
+    }
+  }
+}
