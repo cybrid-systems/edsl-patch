@@ -133,10 +133,15 @@ def _prior_and_eval_keys(repo: Path, seed: int) -> tuple[set[str], set[tuple[str
             if p.is_file():
                 paths.append(p)
     prior = synth.prior_keys(paths)
+    explore_paths = []
     for p in sorted((ROOT / "data" / "explore").glob("*/intents.jsonl")):
+        explore_paths.append(p)
         for r in _read_jsonl(p):
             if r.get("define") and r.get("original_body"):
                 prior.add(synth._define_key_str(r["define"], r["original_body"]))
+    for pat in ("*/trajectories.jsonl", "*/sft.jsonl"):
+        explore_paths += sorted((ROOT / "data" / "explore").glob(pat))
+    prior |= synth.prior_keys(explore_paths)
     ek = synth.frozen_eval_keys()
     return prior, ek, []
 

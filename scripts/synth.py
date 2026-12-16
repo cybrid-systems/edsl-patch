@@ -663,6 +663,9 @@ def prior_keys(paths: list[Path]) -> set[str]:
                 keys.add(_define_key_str(r["name"], r["bad_body"]))
             if r.get("define") and r.get("original_body"):
                 keys.add(_define_key_str(r["define"], r["original_body"]))
+            for t in r.get("target") or []:
+                if isinstance(t, dict) and t.get("name") and t.get("body"):
+                    keys.add(_define_key_str(str(t["name"]), str(t["body"])))
     return keys
 
 
