@@ -1,0 +1,16 @@
+{
+  "files": {
+    "verdicts.jsonl": {
+      "bytes": 5734,
+      "rows": 6,
+      "sha256": "b13f080d59e128a8efb7845f2efb22bf6b6ec3d6286570031e179f84c5370be3"
+    },
+    "summary.json": {
+      "bytes": 775,
+      "rows": 39,
+      "sha256": "44027ebd1c48c32b920f3880021d2e7681d099bc4a277fe95f503a0dca42fa0e"
+    }
+  },
+  "source_round": "data/synth/repair-edit-r5",
+  "command": "python3 scripts/rejudge_behavior.py data/synth/repair-edit-r5 --repo-root <checkouts>"
+}
