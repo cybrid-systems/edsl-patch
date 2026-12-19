@@ -1,0 +1,189 @@
+{
+  "repo": "aura-runner",
+  "head": "7e904dc3f81ece73a537d225b2aa6bf9c4abda06",
+  "commits_scanned": 248,
+  "exclusion_key_counts": {
+    "latest_main": 2691,
+    "historical_training": 9310,
+    "frozen_eval": 440,
+    "existing_explore": 155
+  },
+  "snapshots": {
+    "snapshots": {
+      "commits": 248,
+      "total_define_versions": 84892,
+      "unique_content_hashes": 4492,
+      "dedup_collisions": 80400,
+      "excluded_overlap_counts": {
+        "latest_main": 2691,
+        "historical_training": 1412,
+        "existing_explore": 155,
+        "frozen_eval": 31
+      },
+      "excluded_unique_any": 3419,
+      "excluded_harness": 317,
+      "constraint_reject": 533,
+      "synth_eligible": 514,
+      "eligible_by_file": 28,
+      "eligible_by_commit": 125
+    },
+    "closure": {
+      "eligible": 514,
+      "closed_current_main": 4,
+      "closed_historical_only": 26,
+      "closed_total": 30,
+      "closure_rate": 0.0584,
+      "current_main_rate": 0.0078,
+      "historical_only_rate": 0.0506,
+      "failures_current": {
+        "no-callee": 249,
+        "dependency-missing": 143,
+        "schema-reject": 13,
+        "api-arity-change": 59,
+        "api-type-change": 8,
+        "context-too-long": 11,
+        "eval-excluded": 1
+      },
+      "failures_historical": {
+        "api-arity-change": 120,
+        "api-type-change": 39,
+        "load-runtime-error": 4,
+        "schema-reject": 13,
+        "dependency-missing": 116,
+        "no-callee": 174,
+        "context-too-long": 9,
+        "eval-excluded": 9
+      },
+      "both_fail_reasons": {
+        "current:no-callee/historical:api-arity-change": 38,
+        "current:no-callee/historical:api-type-change": 17,
+        "current:dependency-missing/historical:api-type-change": 14,
+        "current:dependency-missing/historical:api-arity-change": 23,
+        "current:dependency-missing/historical:load-runtime-error": 4,
+        "current:schema-reject/historical:schema-reject": 13,
+        "current:no-callee/historical:dependency-missing": 16,
+        "current:no-callee/historical:no-callee": 172,
+        "current:dependency-missing/historical:dependency-missing": 98,
+        "current:api-arity-change/historical:api-arity-change": 57,
+        "current:api-type-change/historical:api-type-change": 8,
+        "current:context-too-long/historical:context-too-long": 9,
+        "current:no-callee/historical:eval-excluded": 6,
+        "current:dependency-missing/historical:no-callee": 2,
+        "current:context-too-long/historical:api-arity-change": 2,
+        "current:eval-excluded/historical:eval-excluded": 1,
+        "current:dependency-missing/historical:eval-excluded": 2,
+        "current:api-arity-change/historical:dependency-missing": 2
+      },
+      "failure_samples": {
+        "current": [
+          "no-callee",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:7:43: unbound variable: hold-phase; driver.aura:7:60: unbound variable: card-phase; driver.aura:7:75: unbound variable: llm-posting?; driver.aura:7:90: unbou",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:13:27: unbound variable: player; driver.aura:14:30: unbound variable: player; driver.aura:16:27: unbound variable: player; driver.aura:17:31: unbound variabl",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:44:19: unbound variable: g-lock; driver.aura:44:47: unbound variable: opening-feel; driver.aura:45:29: unbound variable: opening-feel; driver.aura:46:31: unb",
+          "step 2: body must not contain extra define",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:9:33: unbound variable: player\\n did you mean 'player-x'?; driver.aura:10:32: unbound variable: player\\n did you mean 'player-x'?; driver.aura:11:24: unbound",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:17:22: unbound variable: player\\n did you mean 'player-x'?; driver.aura:18:20: unbound variable: player\\n did you mean 'player-x'?; driver.aura:18:34: unboun",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:5:16: unbound variable: acc; driver.aura:7:16: unbound variable: acc; driver.aura:7:58: unbound variable: player; driver.aura:10:22: unbound variable: acc; d",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:20:13: unbound variable: g-now; driver.aura:20:19: unbound variable: jump-now; driver.aura:20:28: unbound variable: speed-now; driver.aura:20:38: unbound var",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:28:23: unbound variable: dispatch;\", 0]",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:16:15: unbound variable: choose-band; driver.aura:17:6: unbound variable: apply-band-speed!; driver.aura:18:21: unbound variable: motif-pieces; driver.aura:1",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:126:35: warning: argument 0: expected (Any -> Any), got Bool\\n blamed: caller (compile)\\n set AURA_GRADUAL_PERMISSIVENESS=permissive to silence; driver.aura:"
+        ],
+        "historical": [
+          "aura probe exit 1: error: probe.aura:215:25: type error: type mismatch — expected String, got Void (in string-append, argument 2) | 215 | (loop (cdr xs) (string-append acc (car xs) \"\\n\"))))) | ^^^^^^^^^^^^^",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:5:31: warning: incompatible ground types: expected Bool, got Int\\n blamed: annotation (compile)\\n add an explicit (cast ...) or fix the source type; set AURA",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:40:30: warning: incompatible ground types: expected Bool, got Int\\n blamed: annotation (compile)\\n add an explicit (cast ...) or fix the source type; set AUR",
+          "aura probe exit 1: error: probe.aura:145:25: type error: type mismatch — expected String, got Void (in string-append, argument 2) | 145 | (loop (cdr xs) (string-append acc (car xs) \"\\n\"))))) | ^^^^^^^^^^^^^",
+          "aura probe exit 1: error: probe.aura:12:21: type error: list-ref: index out of bounds | 12 | (define (feel-g f) (list-ref f 0)) | ^^^^^^^^",
+          "aura probe exit 1: error: probe.aura:97:25: type error: type mismatch — expected String, got Void (in string-append, argument 2) | 97 | (loop (cdr xs) (string-append acc (car xs) \"\\n\"))))) | ^^^^^^^^^^^^^",
+          "step 2: body must not contain extra define",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:22:17: unbound variable: evo:policy-select;\", 0]",
+          "no-callee",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:45:27: unbound variable: evo:policy-report; driver.aura:57:25: unbound variable: evo:policy-report;\", 0]",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:36:27: unbound variable: evo:policy-report;\", 0]",
+          "[\"mutation-failed\", \"mutation rejected: typecheck after mutate failed: driver.aura:13:27: unbound variable: evo:policy-report; driver.aura:110:25: unbound variable: evo:policy-report;\", 0]"
+        ]
+      }
+    },
+    "synth_candidates": 30,
+    "context_modes": {
+      "historical-snapshot": 26,
+      "current-main": 4
+    },
+    "pool_sec": 11.6
+  },
+  "synth_pool_written": {
+    "path": "/home/dev/edsl-m4-work/history-synth-pool-v3.jsonl",
+    "rows": 30
+  },
+  "edit": {
+    "commits": 248,
+    "units_raw": 968,
+    "units_after_dedup": 198,
+    "split_counts": {
+      "files-harness": 87,
+      "skip:non-lambda": 108,
+      "skip:metadata": 20,
+      "skip:comment-or-whitespace": 3,
+      "skip:file-too-large": 119,
+      "skip:unbalanced": 1
+    },
+    "units_by_kind_after_dedup": {
+      "feature": 166,
+      "refactor": 7,
+      "perf": 13,
+      "bugfix": 12
+    },
+    "dedup": {
+      "training_overlap": 621,
+      "latest_main_overlap": 115,
+      "eval_overlap": 13,
+      "explore_overlap": 8,
+      "duplicate_edit": 13
+    },
+    "closure": {
+      "evaluated": 198,
+      "closed_rows": 19,
+      "closure_rate": 0.096,
+      "failures": {
+        "apply:dependency-missing": 30,
+        "schema": 68,
+        "apply:api-arity-change": 6,
+        "context:context-too-long": 28,
+        "load:load-runtime-error": 20,
+        "load:api-arity-change": 23,
+        "load:api-type-change": 4
+      }
+    },
+    "rows_by_kind": {
+      "feature": 14,
+      "refactor": 1,
+      "bugfix": 3,
+      "perf": 1
+    },
+    "behavior_diff_by_kind": {
+      "feature": {
+        "with_behavior_diff": 2,
+        "without_behavior_diff": 12
+      },
+      "refactor": {
+        "with_behavior_diff": 1,
+        "without_behavior_diff": 0
+      },
+      "bugfix": {
+        "with_behavior_diff": 0,
+        "without_behavior_diff": 3
+      },
+      "perf": {
+        "with_behavior_diff": 0,
+        "without_behavior_diff": 1
+      }
+    },
+    "edit_sec": 9.9
+  },
+  "edit_pool_written": {
+    "path": "/home/dev/edsl-m4-work/history-edit-pool-v3.jsonl",
+    "rows": 19
+  },
+  "wall_sec": 22.7
+}
