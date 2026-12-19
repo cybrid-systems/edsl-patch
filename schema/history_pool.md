@@ -1,7 +1,8 @@
 # aura-runner history pool (#102)
 
-`scripts/history_pool.py --dry-run-pool` mines the full aura-runner commit history (all 222
-`*.aura` commits, no max_commits) and writes two candidate pools:
+`scripts/history_pool.py --dry-run-pool` mines the full aura-runner commit history (all
+`*.aura` commits, no max_commits; v2 on main `b0603a0` scanned 245 commits) and writes two
+candidate pools:
 
 - **history synth snapshots**: unique `(define-fn name, normalized body)` content hashes from
   every historical version, deduped against latest main, historical training keys, frozen eval
