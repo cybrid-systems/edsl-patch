@@ -1,0 +1,25 @@
+{
+  "files": {
+    "contexts.jsonl": {
+      "bytes": 11325,
+      "rows": 5,
+      "sha256": "b879d8d7978935042d757ca1a86f95e81aa4e5845690055ea189237f88eb1392"
+    },
+    "attempts.jsonl": {
+      "bytes": 14959,
+      "rows": 4,
+      "sha256": "4e14d037031ef139b64c0d3300f52a7c11f4166efc0f7db266b4aab69edf7c29"
+    },
+    "accepted.jsonl": {
+      "bytes": 3338,
+      "rows": 1,
+      "sha256": "717a2b3a6edd0b3eac2c84ed90733142a5671787f303e7fe9e4e8f631b47b5d9"
+    },
+    "summary.json": {
+      "bytes": 1931,
+      "rows": null,
+      "sha256": "b35788642e2d77d9b9ca433463e6b1e79a571b694dd8db54f057234c83865f47"
+    }
+  },
+  "expand": "python3 scripts/synth_store.py expand data/synth/m4-r93"
+}
