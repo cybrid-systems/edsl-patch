@@ -50,6 +50,7 @@ from pipeline.report import ABS  # noqa: E402
 from prompt import SYSTEM_PROMPT, system_prompt_sha256  # noqa: E402
 from pipeline.units import top_forms  # noqa: E402
 import synth  # noqa: E402
+import rollout_dedup as rd  # noqa: E402
 
 KINDS = ("feature", "bugfix", "refactor", "perf")
 EXPECT_BY_KIND = {"feature": "changed", "bugfix": "changed", "refactor": "preserved", "perf": "preserved"}
@@ -146,6 +147,24 @@ def _prior_and_eval_keys(repo: Path, seed: int) -> tuple[set[str], set[tuple[str
     return prior, ek, []
 
 
+def select_mutation_candidates(seeds: list[dict], ek: set[tuple[str, str]]) -> list[dict]:
+    """Continuous mutation seeds: reuse defines freely; only frozen-eval contexts are dropped."""
+    out, skipped_eval, seen = [], 0, set()
+    for c in seeds:
+        key = (str(c.get("name")), rd.norm_body(c.get("body") or ""),
+               hashlib.sha256(rd.norm_source(c.get("source") or "").encode()).hexdigest()[:16])
+        if key in seen:
+            continue
+        if synth.candidate_eval_overlap(c, ek):
+            skipped_eval += 1
+            continue
+        seen.add(key)
+        out.append(c)
+    print(f"explore_runner: mutation seeds={len(seeds)} kept={len(out)} skipped_eval={skipped_eval}",
+          file=sys.stderr, flush=True)
+    return out
+
+
 def select_closed_candidates(repo: Path, workers: int, seed: int, prior: set[str],
                              ek: set[tuple[str, str]], candidate_pool: Path | None = None) -> list[dict]:
     if candidate_pool:
@@ -194,16 +213,24 @@ def parse_intent_json(text: str) -> dict | None:
     return {"kind": kind, "intent": intent}
 
 
-def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_tokens: int = 4000) -> tuple[dict | None, dict]:
+def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_tokens: int = 4000,
+                operator: str | None = None) -> tuple[dict | None, dict]:
     name = c["name"]
     context = dedupe_context(c["source"])
+    system = PROPOSE_SYSTEM
+    if operator:
+        import mutation_rollout as mr
+        system += "\n" + mr.OPERATOR_PROMPTS[operator]
+        system += "\nAllowed kinds for this operator: " + ", ".join(mr.OPERATOR_KINDS[operator]) + "."
     user = (
         f"Target define: {name}\n"
         f"Context:\n{context[:12000]}\n\n"
         "Propose exactly one concrete change intent around this target define. "
         "Return only the JSON object with kind and intent."
     )
-    messages = [{"role": "system", "content": PROPOSE_SYSTEM}, {"role": "user", "content": user}]
+    if operator:
+        user += f"\nMutation operator: {operator}"
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     usage: dict = {}
     info: dict = {}
     text, sec = synth.chat(cfg, messages, usage, max_tokens=max_tokens, temperature=0.2, info=info)
@@ -222,11 +249,17 @@ def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_
         api["error"] = "invalid-intent-json"
         return None, api
     kind = parsed["kind"]
+    if operator:
+        import mutation_rollout as mr
+        if kind not in mr.OPERATOR_KINDS[operator]:
+            api["error"] = f"operator-kind-not-allowed:{kind}"
+            return None, api
     expect = EXPECT_BY_KIND[kind]
     rel = _rel_from_origin(c.get("origin"))
     intent_id = "explore-intent-" + _sha({
         "commit": commit, "name": name, "body": _norm(c["body"]),
         "kind": kind, "intent": parsed["intent"], "seed": seed,
+        "operator": operator, "chain_depth": c.get("mutation_chain_depth", 0),
     })[:12]
     intent_text = f"{parsed['intent']} (target define: {name}; kind: {kind}; expected behavior: {expect})"
     return {
@@ -243,10 +276,14 @@ def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_
         "intent_text": intent_text,
         "original_body": c["body"],
         "form": c.get("form"),
-        "history_commit": (c.get("history") or {}).get("commit"),
-        "context_mode": (c.get("history") or {}).get("context_mode"),
+        "history_commit": c.get("history_commit") or (c.get("history") or {}).get("commit"),
+        "context_mode": c.get("context_mode") or (c.get("history") or {}).get("context_mode"),
         "context_source": context,
         "callsites": c.get("callsites") or [],
+        "operator": operator,
+        "mutation_chain_depth": int(c.get("mutation_chain_depth") or 0),
+        "feedback": c.get("feedback"),
+        "seed_origin": c.get("origin"),
         "teacher": cfg["model"],
         "proposer": api,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -256,35 +293,51 @@ def propose_one(cfg: dict, c: dict, commit: str, repo_name: str, seed: int, max_
 def propose_intents(cfg: dict, intents_state: Path, repo: Path, repo_name: str, commit: str,
                     n_intents: int, seed: int, workers: int, prior: set[str],
                     ek: set[tuple[str, str]], state_lock: threading.Lock,
-                    max_tokens_propose: int = 4000, candidate_pool: Path | None = None) -> list[dict]:
+                    max_tokens_propose: int = 4000, candidate_pool: Path | None = None,
+                    *, mutation_mode: bool = False, seed_pool: list[dict] | None = None,
+                    operators: tuple[str, ...] | list[str] = (),
+                    prior_intent_keys: set[bytes] | None = None) -> list[dict]:
     intents = _read_jsonl(intents_state)
     if len(intents) >= n_intents:
         return intents[:n_intents]
     used = {(i["define"], _norm(i["original_body"])) for i in intents}
-    cands = select_closed_candidates(repo, workers, seed, prior, ek, candidate_pool=candidate_pool)
+    if mutation_mode:
+        if seed_pool is None:
+            import mutation_rollout as mr
+            seed_pool = mr.mine_mutation_seeds(ROOT)
+        cands = select_mutation_candidates(seed_pool, ek)
+    else:
+        cands = select_closed_candidates(repo, workers, seed, prior, ek, candidate_pool=candidate_pool)
     # deterministic order; prefer candidates not already in state
     rng = random.Random(seed)
     rng.shuffle(cands)
     pending = []
-    for c in cands:
-        k = (c["name"], _norm(c["body"]))
-        if k in used:
+    import mutation_rollout as mr
+    prior_intent_keys = prior_intent_keys or set()
+    for idx, c in enumerate(cands):
+        op = mr.select_operator(operators, idx, seed) if mutation_mode else None
+        k = (c["name"], _norm(c["body"]), op)
+        if (c["name"], _norm(c["body"])) in used and not mutation_mode:
             continue
         used.add(k)
-        pending.append(c)
+        pending.append((c, op))
 
     quota_stop = threading.Event()
 
-    def one(c):
+    def one(c_op):
+        c, op = c_op
         if quota_stop.is_set() or synth._quota_out.is_set():
             return None
-        intent, api = propose_one(cfg, c, commit, repo_name, seed, max_tokens=max_tokens_propose)
+        intent, api = propose_one(cfg, c, commit, repo_name, seed, max_tokens=max_tokens_propose, operator=op)
         if api.get("error") and synth.QUOTA_RE.search(str(api.get("error"))):
             quota_stop.set()
             synth._quota_out.set()
             return None
         if intent:
             with state_lock:
+                ik = rd.intent_key(intent)
+                if ik in prior_intent_keys or ik in {rd.intent_key(r) for r in _read_jsonl(intents_state)}:
+                    return None
                 _append_jsonl(intents_state, intent)
         return intent
 
@@ -545,7 +598,8 @@ def solve_one(cfg: dict, intent: dict, sample_index: int, temperature: float, *,
             "meta": {"repo": intent["repo"], "commit": intent["commit"], "file": intent["file"], "define": name,
                      "kind": intent["kind"], "expect": intent["expect"], "synth_task": "runner_explore",
                      "proposer": "MiniMax-M4", "teacher": cfg["model"], "source": "runner_explore",
-                     "reason": "api-error"},
+                     "operator": intent.get("operator"), "mutation_chain_depth": intent.get("mutation_chain_depth", 0),
+                     "feedback": intent.get("feedback"), "reason": "api-error"},
         }
         with state_lock:
             _append_jsonl(attempts_state, row)
@@ -561,7 +615,9 @@ def solve_one(cfg: dict, intent: dict, sample_index: int, temperature: float, *,
         "cost": {"tokens": (api.get("prompt_tokens") or 0) + (api.get("completion_tokens") or 0)},
         "meta": {"repo": intent["repo"], "commit": intent["commit"], "file": intent["file"], "define": name,
                  "kind": intent["kind"], "expect": intent["expect"], "synth_task": "runner_explore",
-                 "proposer": "MiniMax-M4", "teacher": cfg["model"], "source": "runner_explore"},
+                 "proposer": "MiniMax-M4", "teacher": cfg["model"], "source": "runner_explore",
+                 "operator": intent.get("operator"), "mutation_chain_depth": intent.get("mutation_chain_depth", 0),
+                 "feedback": intent.get("feedback")},
     }
     # Schema + strict apply
     try:
@@ -770,7 +826,8 @@ def summarize_run(intents: list[dict], attempts: list[dict], pairs: list[dict], 
 
 def write_outputs(out: Path, intents: list[dict], attempts: list[dict], *, cfg: dict, repo: Path,
                   commit: str, eval_sha: str | None, eval_keys: set[tuple[str, str]], wall_sec: float,
-                  n_intents: int, samples: int, temperatures: list[float]) -> dict:
+                  n_intents: int, samples: int, temperatures: list[float],
+                  content_dedup: dict | None = None) -> dict:
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"explore_runner: {out} exists and is not empty")
     out.mkdir(parents=True, exist_ok=True)
@@ -788,6 +845,8 @@ def write_outputs(out: Path, intents: list[dict], attempts: list[dict], *, cfg: 
     summary = summarize_run(intents, attempts, pairs, cfg=cfg, repo=repo, commit=commit, eval_sha=eval_sha,
                             eval_keys=eval_keys, wall_sec=wall_sec, n_intents=n_intents, samples=samples,
                             temperatures=temperatures)
+    if content_dedup:
+        summary["content_dedup"] = content_dedup
     summary_path = out / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     data = summary_path.read_bytes()
@@ -828,6 +887,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--timeout-play", type=int, default=180)
     p.add_argument("--timeout-tick", type=int, default=150)
     p.add_argument("--write-partial", action="store_true", help="write outputs from existing state without API calls")
+    p.add_argument("--mutation", action="store_true",
+                   help="continuous mutation rollout: reuse closed seeds as mutation parents, add operators and feedback chains")
+    p.add_argument("--dedup-mode", choices=("define", "content"), default=None,
+                   help="define: legacy seed filter; content: dedup emitted target/trajectory content only")
+    p.add_argument("--seed-pool", type=Path, default=None,
+                   help="optional JSONL mutation seed pool (default: mined from committed closed contexts)")
+    p.add_argument("--operators", default="semantic,logic,boundary,perf,rules,dsl_combo,cross_module",
+                   help="comma-separated mutation operator templates")
+    p.add_argument("--max-chain", type=int, default=3, help="max feedback mutation chain depth")
     a = p.parse_args(argv)
     repo = a.repo.resolve()
     if not (repo / ".git").is_dir():
@@ -853,8 +921,17 @@ def main(argv: list[str] | None = None) -> int:
     while len(temps) < a.samples:
         temps.append(temps[-1])
     temps = temps[: max(1, a.samples)]
+    dedup_mode = a.dedup_mode or ("content" if a.mutation else "define")
+    content_mode = dedup_mode == "content"
+    operators = tuple(x.strip() for x in a.operators.split(",") if x.strip())
 
     prior, eval_keys, _ = _prior_and_eval_keys(repo, a.seed)
+    hist_idx = None
+    if content_mode:
+        hist_idx = rd.history_content_index(ROOT, exclude_round=a.out)
+        prior_intent_keys = hist_idx["intent_keys"]
+    else:
+        prior_intent_keys = set()
     eval_sha = None
     try:
         v2m = json.loads((ROOT / "eval" / "repair" / "v2" / "manifest.json").read_text(encoding="utf-8"))
@@ -865,11 +942,15 @@ def main(argv: list[str] | None = None) -> int:
     if a.write_partial:
         intents = _read_jsonl(intents_state)[: a.n_intents]
         attempts = _read_jsonl(attempts_state)
+        content_dedup = None
+        if content_mode and hist_idx is not None:
+            attempts, content_dedup = rd.filter_rows_content(
+                attempts, hist_idx["target_keys"], hist_idx["trajectory_hashes"])
         cfg = _load_cfg(a)
         summary = write_outputs(a.out, intents, attempts, cfg=cfg, repo=repo,
                                 commit=commit, eval_sha=eval_sha, eval_keys=eval_keys,
                                 wall_sec=time.time() - t0, n_intents=a.n_intents, samples=a.samples,
-                                temperatures=temps)
+                                temperatures=temps, content_dedup=content_dedup)
         print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
 
@@ -882,9 +963,17 @@ def main(argv: list[str] | None = None) -> int:
     synth._quota_out.clear()
 
     # 1) proposer
+    seed_pool = None
+    if a.mutation:
+        if a.seed_pool:
+            seed_pool = _read_jsonl(a.seed_pool)
+        else:
+            import mutation_rollout as mr
+            seed_pool = mr.mine_mutation_seeds(ROOT, include_feedback=True, max_chain=a.max_chain)
     intents = propose_intents(cfg, intents_state, repo, "aura-runner", commit, a.n_intents, a.seed,
                               a.workers, prior, eval_keys, state_lock, max_tokens_propose=a.max_tokens_propose,
-                              candidate_pool=a.candidate_pool)
+                              candidate_pool=a.candidate_pool, mutation_mode=a.mutation, seed_pool=seed_pool,
+                              operators=operators, prior_intent_keys=prior_intent_keys)
     if synth._quota_out.is_set() and len(intents) < a.n_intents:
         print(f"explore_runner: quota hit during propose ({len(intents)}/{a.n_intents}); state saved", file=sys.stderr)
         return 6
@@ -918,9 +1007,13 @@ def main(argv: list[str] | None = None) -> int:
         print("explore_runner: quota hit during solve; state saved", file=sys.stderr)
         return 6
     attempts = _read_jsonl(attempts_state)
+    content_dedup = None
+    if content_mode and hist_idx is not None:
+        attempts, content_dedup = rd.filter_rows_content(
+            attempts, hist_idx["target_keys"], hist_idx["trajectory_hashes"])
     summary = write_outputs(a.out, intents, attempts, cfg=cfg, repo=repo, commit=commit, eval_sha=eval_sha,
                             eval_keys=eval_keys, wall_sec=time.time() - t0, n_intents=a.n_intents,
-                            samples=a.samples, temperatures=temps)
+                            samples=a.samples, temperatures=temps, content_dedup=content_dedup)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 

@@ -33,3 +33,8 @@ One round produces `data/explore/runner-rN/` (write-once):
 Candidate contexts are filtered against frozen eval target keys and existing synth/repair targets
 before selection; summary verifies target eval overlap = 0. MiniMax quota 2056 stops cleanly with
 resumable state under `--state-dir`; `--write-partial` writes outputs from finished state.
+
+`--mutation --dedup-mode content` enables continuous mutation rollout (`schema/mutation_rollout.md`):
+closed contexts and feedback chains are reused as mutation parents, operator templates rotate
+through the proposer, and output rows are deduplicated by actual target patch / trajectory content
+instead of blocking the whole define.

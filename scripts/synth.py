@@ -50,6 +50,7 @@ from behavior_gate import TIER_LABEL, callsite_args, repo_texts, tier_of  # noqa
 from behavior_gate import gate as behavior_gate_v2  # noqa: E402
 from behavior_gate_v4 import gate as behavior_gate_v4  # noqa: E402
 from pipeline.units import is_harness, ls_aura, top_forms  # noqa: E402
+import rollout_dedup as rd  # noqa: E402
 from parse_aura import MAX_FOCUS_CHARS  # noqa: E402
 
 TASKS = ("locate", "deps", "fill")
@@ -590,6 +591,10 @@ def run_one(cfg: dict, c: dict, tasks: tuple[str, ...], timeout: int, usage: dic
                 meta.update({"bad_body": c.get("bad_body"), "symptom": c.get("symptom"),
                              "source_type": c.get("source_type"), "injection_type": c.get("injection_type"),
                              "commit": c.get("commit")})
+                for extra_key in ("mutation_operator", "mutation_variant", "mutation_chain_depth",
+                                  "seed_chain_depth", "context_mode", "history_commit", "feedback"):
+                    if c.get(extra_key) is not None:
+                        meta[extra_key] = c.get(extra_key)
             out.append({
                 "id": rid,
                 "prompt_id": base_prompt_id,
@@ -843,6 +848,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="run nothing: write the round from the defines already finished (e.g. API quota ran out)")
     p.add_argument("--dry-run-pool", action="store_true",
                    help="build and print the candidate pool stats without calling an LLM or writing state")
+    p.add_argument("--dedup-mode", choices=("define", "content"), default="define",
+                   help="define: skip candidates whose define key appeared in prior (legacy); "
+                        "content: dedup emitted target patch/trajectory content only (continuous mutation)")
     args = p.parse_args(argv)
     if args.dry_run_pool:
         workers = auto_workers() if args.workers == "auto" else int(args.workers)
@@ -910,7 +918,9 @@ def main(argv: list[str] | None = None) -> int:
 def build_pool(args, workers: int):
     pool_stats = []
     t_pool = time.time()
-    prior = prior_keys(args.exclude)
+    content_mode = getattr(args, "dedup_mode", "define") == "content"
+    prior = set() if content_mode else prior_keys(args.exclude)
+    prior_tasks = rd.prior_task_keys(args.exclude) if content_mode else set()
     ek = frozen_eval_keys()
     if getattr(args, "candidate_pool", None):
         pool = [json.loads(l) for l in args.candidate_pool.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -941,6 +951,17 @@ def build_pool(args, workers: int):
     dedup = {"prior": 0, "dup": 0}
     uniq = []
     for c in pool:
+        if content_mode:
+            ck = rd.candidate_content_key(c)
+            if ck in prior_tasks:
+                dedup["prior"] += 1
+                continue
+            if ck in seen:
+                dedup["dup"] += 1
+                continue
+            seen.add(ck)
+            uniq.append(c)
+            continue
         k = cand_key(c)
         bad_k = _define_key_str(c["name"], c["bad_body"]) if c.get("name") and c.get("bad_body") else None
         if k in prior or (bad_k and bad_k in prior):
@@ -1096,6 +1117,10 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
             for r in finished[cand_key(c)]:
                 rejudge_fill(c, r)
     results = [finalize_row(r) for c in written for r in finished[cand_key(c)]]
+    content_dedup: dict = {}
+    if getattr(args, "dedup_mode", "define") == "content":
+        hist = rd.history_content_index(Path(__file__).resolve().parents[1], exclude_round=args.out)
+        results, content_dedup = rd.filter_rows_content(results, hist["target_keys"], hist["trajectory_hashes"])
     if args.stop_partial and len(written) < len(cands):
         print("synth: incomplete, rerun the same command to resume", file=sys.stderr)
         return 5
@@ -1113,6 +1138,8 @@ def run_round(args, cfg: dict, workers: int, state: Path, cands: list[dict], n_p
                "pool_sec": pool_sec, "pool_repos": pool_stats, "defines": len(written), "defines_planned": len(cands), "workers": workers,
                "wall_sec": round(wall, 1), "runs": len((state / "runs.jsonl").read_text().splitlines()), "usage": usage, "contexts": len(ctx),
                "attempts": len(attempts), "accepted": len(accepted), "dropped_abs_path": dropped}
+    if content_dedup:
+        summary["content_dedup"] = content_dedup
     summary.update(summarize(results, tasks))
     data_root = args.out.resolve().parent.parent if args.out.resolve().parent.name == "synth" else None
     try:
