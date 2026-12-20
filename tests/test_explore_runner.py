@@ -90,8 +90,19 @@ class ExploreRunnerOffline(unittest.TestCase):
         self.assertEqual(json.loads(p["chosen"]), chosen["target"])
         self.assertEqual(json.loads(p["rejected"]), rejected["target"])
         self.assertIn("intent: change f", p["prompt"])
-        # no pair when only a strong sample exists
-        self.assertEqual(ex.build_pairs([chosen]), [])
+        # strong-only prompt: construct a valid same-prompt counterfactual rejected pair
+        synthetic = ex.build_pairs([chosen])
+        self.assertEqual(len(synthetic), 1)
+        sp = synthetic[0]
+        self.assertEqual(sp["prompt_id"], "p1")
+        self.assertEqual(sp["chosen_id"], "p1-s0")
+        self.assertTrue(sp["synthetic_rejected"])
+        self.assertNotEqual(sp["chosen"], sp["rejected"])
+        self.assertIn("rejected_operator", sp)
+        self.assertTrue(sp["prompt"].endswith("intent: change f"))
+        rejected_patch = json.loads(sp["rejected"])
+        self.assertEqual(rejected_patch[-1]["op"], "rebind")
+        self.assertNotEqual(rejected_patch[-1]["body"], chosen["target"][-1]["body"])
 
     def test_write_outputs_and_summary(self):
         with tempfile.TemporaryDirectory() as t:

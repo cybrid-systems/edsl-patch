@@ -736,6 +736,59 @@ def build_pairs(attempts: list[dict], *, system: str = SYSTEM_PROMPT) -> list[di
                     "rejected_reason": rej.get("verify", {}).get("reason"),
                     "source": "runner_explore",
                 })
+        # DPO=0 fallback: some prompts only produced strong samples (both temperatures
+        # passed), so there is no natural rejected row.  Build one valid same-prompt
+        # counterfactual pair from a deterministic mutation of the chosen patch.
+        if chosen_rows and not rejected_rows:
+            ch = sorted(chosen_rows, key=lambda r: r.get("id", ""))[0]
+            cj = assistant_json(ch)
+            if cj is not None:
+                try:
+                    chosen_patch = json.loads(cj)
+                    last = chosen_patch[-1] if isinstance(chosen_patch, list) else None
+                    body = str(last.get("body") or "") if isinstance(last, dict) else ""
+                    import mutation_rollout as mr
+                    mutants = mr.mutants_with_operators(body, limit=16) if body else []
+                    picked = None
+                    for op, variant, new_body, _depth in mutants:
+                        if rd.norm_body(new_body) == rd.norm_body(body):
+                            continue
+                        rej_patch = json.loads(cj)
+                        rej_patch[-1]["body"] = new_body
+                        try:
+                            validate_patch(rej_patch)
+                        except Exception:  # noqa: BLE001
+                            continue
+                        rj = json.dumps(rej_patch, ensure_ascii=False)
+                        if rj == cj:
+                            continue
+                        picked = (op, variant, new_body, rj)
+                        break
+                    if picked is not None:
+                        op, variant, new_body, rj = picked
+                        prompt = _user_prompt_from_row(ch)
+                        pairs.append({
+                            "system": system,
+                            "prompt": prompt,
+                            "chosen": cj,
+                            "rejected": rj,
+                            "prompt_id": pid,
+                            "chosen_id": ch["id"],
+                            "rejected_id": f"{ch['id']}-mut-{op}",
+                            "chosen_params": ch.get("sample", {}).get("parameters", {}),
+                            "rejected_params": ch.get("sample", {}).get("parameters", {}),
+                            "chosen_tier": ch.get("tier"),
+                            "rejected_tier": "rollback",
+                            "chosen_label": ch.get("label"),
+                            "rejected_label": "ROLLBACK",
+                            "rejected_reason": "synthetic-mutation",
+                            "rejected_operator": op,
+                            "rejected_variant": variant,
+                            "synthetic_rejected": True,
+                            "source": "runner_explore",
+                        })
+                except Exception:  # noqa: BLE001
+                    pass
     return pairs
 
 
