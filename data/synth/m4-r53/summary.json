@@ -1,0 +1,104 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 352ffdd77",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 9,
+  "pool_dedup": {
+    "prior": 7,
+    "dup": 0,
+    "prefilter_prior": 0,
+    "prefilter_eval": 0
+  },
+  "pool_sec": 0.6,
+  "pool_repos": [
+    {
+      "repair_pool": "mutation-repair-pool-m4-r53.jsonl",
+      "candidates": 16,
+      "kept_after_dedup": 9,
+      "selected": 9
+    }
+  ],
+  "defines": 9,
+  "defines_planned": 9,
+  "workers": 8,
+  "wall_sec": 222.3,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 11618,
+    "completion_tokens": 51459,
+    "calls": 8
+  },
+  "contexts": 9,
+  "attempts": 8,
+  "accepted": 5,
+  "dropped_abs_path": 0,
+  "content_dedup": {
+    "input": 9,
+    "kept": 8,
+    "drop_target_prior": 1,
+    "drop_target_round": 0,
+    "drop_traj_prior": 0,
+    "drop_traj_round": 0
+  },
+  "labels": {
+    "ROLLBACK": 3,
+    "KEEP": 3,
+    "KEEP_WEAK": 2
+  },
+  "tasks": {
+    "repair": {
+      "n": 8,
+      "judged": 8,
+      "schema_ok": 8,
+      "pass": 5,
+      "pass_rate_judged": 0.625,
+      "exact": 3,
+      "labels": {
+        "ROLLBACK": 3,
+        "KEEP": 3,
+        "KEEP_WEAK": 2
+      },
+      "fail_reasons": {
+        "behavior-diff": 3
+      },
+      "latency_p50": 57.01,
+      "by_repo": {
+        "aura-runner": {
+          "n": 8,
+          "pass": 5
+        }
+      },
+      "behavior": {
+        "fail": 3,
+        "pass": 3,
+        "no-signal": 2
+      },
+      "by_source": {
+        "mutation": {
+          "n": 8,
+          "pass": 5,
+          "tiers": {
+            "ROLLBACK": 3,
+            "KEEP": 3,
+            "KEEP_WEAK": 2
+          }
+        }
+      },
+      "by_injection": {}
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 85791,
+    "rows_added": 22,
+    "warnings": [],
+    "data_bytes": 88865244
+  }
+}
