@@ -1,0 +1,83 @@
+{
+  "issue": 101,
+  "repo": "aura-runner",
+  "commit": "fb8e5b9217d52779823b18a26e8fa917ddf373ad",
+  "teacher": "MiniMax-M4",
+  "provider": "minimax",
+  "endpoint": "https://api.minimaxi.com/v1",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "eval": {
+    "version": "v1+v2",
+    "sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca",
+    "target_keys": 440
+  },
+  "n_intents": 8,
+  "n_intents_planned": 8,
+  "samples_per_intent": 2,
+  "sample_temperatures": [
+    0.2,
+    0.8
+  ],
+  "attempts": 12,
+  "api_failures": 0,
+  "api_failure_reasons": {},
+  "labels": {
+    "ROLLBACK": 7,
+    "KEEP": 3,
+    "KEEP_WEAK": 2
+  },
+  "tiers": {
+    "rollback": 7,
+    "keep_strong": 3,
+    "keep_weak": 2
+  },
+  "reasons": {
+    "apply": 2,
+    "pass": 3,
+    "runner-tests": 4,
+    "schema": 1,
+    "behavior-no-signal": 2
+  },
+  "pass_rates": {
+    "schema_ok": 0.917,
+    "apply_ok": 0.75,
+    "tests_ok": 0.25,
+    "play_ok": 0.583,
+    "tick_ok": 0.583,
+    "keep_strong": 0.25
+  },
+  "sft_rows": 3,
+  "pairs": 2,
+  "kind_counts": {
+    "bugfix": 5,
+    "perf": 1,
+    "feature": 2
+  },
+  "cost": {
+    "proposer_tokens": 23678,
+    "solver_prompt_tokens": 21017,
+    "solver_completion_tokens": 72682,
+    "total_tokens": 117377,
+    "tokens_per_intent": 14672.1,
+    "solver_tokens_per_strong_sample": 31233.0,
+    "wall_sec": 322.7
+  },
+  "dedup": {
+    "frozen_eval_key_count": 440,
+    "attempt_target_eval_overlap": 0
+  },
+  "proposer_models": [
+    "MiniMax-M4"
+  ],
+  "returned_models": [
+    "MiniMax-M4"
+  ],
+  "content_dedup": {
+    "input": 16,
+    "kept": 12,
+    "drop_target_prior": 0,
+    "drop_target_round": 3,
+    "drop_traj_prior": 0,
+    "drop_traj_round": 1
+  }
+}
