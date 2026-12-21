@@ -497,6 +497,20 @@ def _legal_mutant(body: str) -> bool:
     return depth == 0 and not in_str
 
 
+AMBIGUOUS_LITERAL_VARIANTS = ("string_literal", "symbol_string")
+
+
+def repair_variants(body: str, limit: int = 32) -> list[tuple[str, str, str, int]]:
+    """Mutation variants for repair tasks: drop literal-guess variants the solver cannot recover."""
+    out = []
+    for item in mutants_with_operators(body, limit=max(limit, 24)):
+        variant = str(item[1])
+        if any(tag in variant for tag in AMBIGUOUS_LITERAL_VARIANTS):
+            continue
+        out.append(item)
+    return out[:limit]
+
+
 def mutants_with_operators(body: str, limit: int = 24) -> list[tuple[str, str, str, int]]:
     """(operator, variant, mutated_body, chain_depth) across semantic/logic/boundary/perf/rules/dsl_combo."""
     base = [(op, variant, new, 1) for op, variant, new in _base_mutants_by_operator(body)]
@@ -552,6 +566,12 @@ def build_repair_pool(out: Path, *, n: int = 24, workers: int = 8, seed: int = 0
     hist = rd.history_content_index(root)
     prior_target = set(hist["target_keys"])
     eval_keys = set(hist["eval_keys"])
+    prior_files: list[Path] = []
+    for pat in ("data/synth/*/attempts.jsonl", "data/synth/*/accepted.jsonl",
+                "data/explore/*/intents.jsonl", "data/explore/*/trajectories.jsonl",
+                "data/explore/*/sft.jsonl", "data/explore/*/pairs.jsonl"):
+        prior_files += sorted(root.glob(pat))
+    prior_tasks = rd.prior_task_keys(prior_files)
     seeds = mine_mutation_seeds(root, include_feedback=True, max_chain=3)
     # unique by target gold key: repair emits gold body as target patch content
     uniq: dict[tuple[str, str], dict] = {}
@@ -579,8 +599,9 @@ def build_repair_pool(out: Path, *, n: int = 24, workers: int = 8, seed: int = 0
     rows: list[dict] = []
     seen_gold: set[tuple[str, str]] = set()
     seen_bad: set[tuple[str, str]] = set()
+    seen_tasks: set[str] = set()
     lock = __import__("threading").Lock()
-    use_seeds = max(pool_seeds[: max(n * 12, 80)], pool_seeds[:n]) if n > 0 else pool_seeds
+    use_seeds = max(pool_seeds[: max(n * 24, 160)], pool_seeds[:n]) if n > 0 else pool_seeds
 
     def one(seed_c: dict):
         if len(rows) >= n:
@@ -592,7 +613,7 @@ def build_repair_pool(out: Path, *, n: int = 24, workers: int = 8, seed: int = 0
             validate_patch(patch_for(name, gold, "repair"))
         except PatchError:
             return None
-        variants = mutants_with_operators(gold, limit=18)
+        variants = repair_variants(gold, limit=32)
         if not variants:
             return None
         start = int(hashlib.sha256((name + "\0" + rd.norm_body(gold)).encode()).hexdigest()[:8], 16) % len(variants)
@@ -602,7 +623,7 @@ def build_repair_pool(out: Path, *, n: int = 24, workers: int = 8, seed: int = 0
              "form": seed_c.get("form")}
         tried = 0
         for op, variant, bad_body, chain_depth in variants:
-            if tried >= 6:
+            if tried >= 10:
                 break
             tried += 1
             if bodies_equivalent(bad_body, gold):
@@ -659,13 +680,19 @@ def build_repair_pool(out: Path, *, n: int = 24, workers: int = 8, seed: int = 0
             if seed_c.get("feedback"):
                 task["feedback"] = seed_c["feedback"]
             gold_k = rd.define_key(name, gold)
+            task_key = rd.candidate_content_key(
+                {"name": name, "bad_body": bad_body, "symptom": task.get("symptom") or ""})
             with lock:
                 if len(rows) >= n:
                     return None
+                if task_key in seen_tasks or task_key in prior_tasks:
+                    skipped["prior_task"] += 1
+                    continue
                 if gold_k in seen_gold or bad_k in seen_bad:
                     continue
                 seen_gold.add(gold_k)
                 seen_bad.add(bad_k)
+                seen_tasks.add(task_key)
                 rows.append(task)
             return task
         return None
@@ -692,6 +719,7 @@ def build_repair_pool(out: Path, *, n: int = 24, workers: int = 8, seed: int = 0
         "rows": len(rows),
         "by_operator": dict(Counter(t.get("mutation_operator") for t in rows)),
         "chain_depths": dict(Counter(str(t.get("mutation_chain_depth")) for t in rows)),
+        "prior_task_keys": len(prior_tasks),
         "by_origin": dict(Counter(str(t.get("origin")) for t in rows)),
         "wall_sec": round(time.time() - t0, 1),
         "prior_target_keys": len(prior_target),

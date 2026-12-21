@@ -92,6 +92,13 @@ class MutationOperators(unittest.TestCase):
         self.assertEqual(set(picked), set(ops))
         self.assertEqual(picked, [mr.select_operator(ops, i, 7) for i in range(len(ops))])
 
+    def test_repair_variants_skip_unrecoverable_literal_guesses(self):
+        body = '(lambda (x) (if (string=? x "abc") (+ x 3) 0))'
+        muts = mr.repair_variants(body, limit=40)
+        self.assertTrue(muts)
+        self.assertFalse(any("string_literal" in v[1] or "symbol_string" in v[1] for v in muts))
+        self.assertTrue({"logic", "perf"} & {m[0] for m in muts})
+
 
 class SeedMining(unittest.TestCase):
     def _write(self, path: Path, rows: list[dict]):

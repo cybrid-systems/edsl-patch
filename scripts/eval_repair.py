@@ -209,12 +209,45 @@ def intent_leaks(text: str, gold_body: str, bad_body: str, context: str = "") ->
     return out
 
 
+def _diff_snippets(bad_value: str, gold_value: str, width: int = 72) -> tuple[str, str]:
+    """Keep the first differing region visible when two probe outputs share a long prefix."""
+    bad_value = bad_value or "<missing>"
+    gold_value = gold_value or "<missing>"
+    if bad_value == gold_value:
+        return bad_value[:width], gold_value[:width]
+    prefix = 0
+    for b, g in zip(bad_value, gold_value):
+        if b != g:
+            break
+        prefix += 1
+    if prefix > width // 2:
+        start = max(0, prefix - width // 3)
+        return ("..." + bad_value[start:start + width]), ("..." + gold_value[start:start + width])
+    return bad_value[:width], gold_value[:width]
+
+
 def make_symptom(name: str, diff: dict, gold_body: str, bad_body: str, context: str) -> tuple[str, list[str]]:
     call = diff.get("call", f"({name} ...)")
-    bv, gv = diff.get("bad", ""), diff.get("gold", "")
-    bv = (bv or "<missing>")[:80]
-    gv = (gv or "<missing>")[:80]
-    variants = [
+    bv_raw, gv_raw = diff.get("bad", ""), diff.get("gold", "")
+    bv = (bv_raw or "<missing>")[:80]
+    gv = (gv_raw or "<missing>")[:80]
+    bs, gs = _diff_snippets(bv_raw, gv_raw)
+    variants: list[str] = []
+    # Prefer a concrete expected result when it does not leak gold body content.  This turns
+    # most mutation tasks into determinate behavioral fixes instead of endless guessing.
+    if gv_raw and gv_raw.strip() not in ("", "<missing>"):
+        if bv.strip() == "ERR":
+            variants += [
+                f"When called as {call}, {name} raises an error; the probe expects {gs} for it.",
+                f"Tests for {name} fail: {call} raises an error instead of returning {gs} for it.",
+            ]
+        else:
+            variants += [
+                f"When called as {call}, {name} returns {bs}; the probe expects {gs} for it.",
+                f"A probe call {call} makes {name} produce {bs}, but the expected result is {gs} for it.",
+                f"Tests for {name} fail: {call} returns {bs} instead of {gs} for it.",
+            ]
+    variants += [
         f"When called as {call}, {name} returns {bv}; a probe expects a different result.",
         f"A probe call {call} makes {name} produce {bv} instead of the expected behavior.",
         f"Calling {name} on valid inputs returns a wrong result ({bv}); differential probing reports a mismatch.",

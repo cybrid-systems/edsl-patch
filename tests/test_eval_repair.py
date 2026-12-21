@@ -26,6 +26,24 @@ class EvalRepairOffline(unittest.TestCase):
         self.assertEqual(eval_repair.intent_leaks(
             "Calling f returns a wrong result; a differential probe reports a mismatch.", gold, bad), [])
 
+    def test_make_symptom_includes_expected_result_when_clean(self):
+        gold = "(lambda (x) (+ x 1))"
+        bad = "(lambda (x) (+ x 2))"
+        diff = {"call": "(f 3)", "bad": "5", "gold": "4"}
+        intent, leaks = eval_repair.make_symptom("f", diff, gold, bad, "(define (f x) (+ x 2))")
+        self.assertEqual(leaks, [])
+        self.assertIn("4", intent)
+        self.assertIn("(f 3)", intent)
+        self.assertNotIn("Change", intent)
+
+    def test_make_symptom_falls_back_when_expected_leaks_gold(self):
+        gold = '(lambda (x) (if (string=? x "gold-key") 1 0))'
+        bad = '(lambda (x) (if (string=? x "gold-key") 2 0))'
+        diff = {"call": "(f \"a\")", "bad": "2", "gold": "1"}
+        intent, leaks = eval_repair.make_symptom("f", diff, gold, bad, "(define f " + bad + ")")
+        self.assertEqual(leaks, [])
+        self.assertIn("differ", intent.lower())
+
     def test_mutants_have_multiple_types(self):
         body = '(lambda (x) (if (> x 3) (g x) 0))'
         ms = eval_repair.mutants(body)
