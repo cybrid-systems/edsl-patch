@@ -1,0 +1,1 @@
+{"context_id": "ctx-1b20766bbd87fe81", "origin": "aura-runner@069b3a40fdf3:lib/world.aura", "repo": "aura-runner", "source": "(define (world-abs n)\n  (if (< n 0) (- 0 n) n))\n(define world-int-in? (lambda (n lo hi) (or \n       (> (world-abs (+ n (floor n))) 0.011)\n       \n       (>= n hi))))\n(define world-snap-ok? (lambda (snap) (void)))\n"}
