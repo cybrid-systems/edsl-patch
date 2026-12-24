@@ -1,0 +1,102 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 352ffdd77",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 16,
+  "pool_dedup": {
+    "prior": 0,
+    "dup": 0,
+    "prefilter_prior": 0,
+    "prefilter_eval": 0
+  },
+  "pool_sec": 0.8,
+  "pool_repos": [
+    {
+      "repair_pool": "mutation-repair-pool-m4-r235.jsonl",
+      "candidates": 16,
+      "kept_after_dedup": 16,
+      "selected": 16
+    }
+  ],
+  "defines": 16,
+  "defines_planned": 16,
+  "workers": 8,
+  "wall_sec": 315.5,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 16946,
+    "completion_tokens": 145931,
+    "calls": 13
+  },
+  "contexts": 16,
+  "attempts": 13,
+  "accepted": 2,
+  "dropped_abs_path": 0,
+  "content_dedup": {
+    "input": 16,
+    "kept": 13,
+    "drop_target_prior": 3,
+    "drop_target_round": 0,
+    "drop_traj_prior": 0,
+    "drop_traj_round": 0
+  },
+  "labels": {
+    "ROLLBACK": 11,
+    "KEEP": 2
+  },
+  "tasks": {
+    "repair": {
+      "n": 13,
+      "judged": 13,
+      "schema_ok": 10,
+      "pass": 2,
+      "pass_rate_judged": 0.154,
+      "exact": 1,
+      "labels": {
+        "ROLLBACK": 11,
+        "KEEP": 2
+      },
+      "fail_reasons": {
+        "behavior-diff": 6,
+        "truncated": 3,
+        "host-reject": 2
+      },
+      "latency_p50": 120.2,
+      "by_repo": {
+        "aura-runner": {
+          "n": 13,
+          "pass": 2
+        }
+      },
+      "behavior": {
+        "fail": 6,
+        "pass": 2
+      },
+      "by_source": {
+        "mutation": {
+          "n": 13,
+          "pass": 2,
+          "tiers": {
+            "ROLLBACK": 11,
+            "KEEP": 2
+          }
+        }
+      },
+      "by_injection": {}
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 120202,
+    "rows_added": 31,
+    "warnings": [],
+    "data_bytes": 125491556
+  }
+}
