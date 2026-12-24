@@ -1,0 +1,25 @@
+{
+  "files": {
+    "contexts.jsonl": {
+      "bytes": 23423,
+      "rows": 16,
+      "sha256": "2b36ab4b7bbccc41d3fe44a7a365690829fb0c198df4ad24fb5c3db013dec3d0"
+    },
+    "attempts.jsonl": {
+      "bytes": 74522,
+      "rows": 15,
+      "sha256": "19b9bb05979b79ae61adad3d8ad07bb8f5d4ffa19f7990c7040d64450daf4714"
+    },
+    "accepted.jsonl": {
+      "bytes": 9443,
+      "rows": 2,
+      "sha256": "53b2c1bb20bfe26fdf8e3deca41bf16eaf8f1c0f92285dd67d2468be2e61b8ce"
+    },
+    "summary.json": {
+      "bytes": 1988,
+      "rows": null,
+      "sha256": "4607e827e6f9ea9c5ba9c135366f5b47bf94d08a370b3f23ea402a52302d05a4"
+    }
+  },
+  "expand": "python3 scripts/synth_store.py expand data/synth/m4-r232"
+}
