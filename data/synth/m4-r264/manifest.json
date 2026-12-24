@@ -1,0 +1,25 @@
+{
+  "files": {
+    "contexts.jsonl": {
+      "bytes": 46444,
+      "rows": 16,
+      "sha256": "a7d2dce258f21ab853e988a3b93d1af268abb82f0fb1e9430d990cb41e3e8311"
+    },
+    "attempts.jsonl": {
+      "bytes": 74941,
+      "rows": 13,
+      "sha256": "55ad60ab8e8e44093d8f87cbb50c00a3c54264659c1b2788e5796f890bbfd8b1"
+    },
+    "accepted.jsonl": {
+      "bytes": 15185,
+      "rows": 3,
+      "sha256": "8abd85020797cceb9ca185e8defed8553cc686b869044bd4709da460a2a19709"
+    },
+    "summary.json": {
+      "bytes": 2040,
+      "rows": null,
+      "sha256": "7a67ff911b119abed413ff87429961cfd41d15622a0b45895913b5822e1078a3"
+    }
+  },
+  "expand": "python3 scripts/synth_store.py expand data/synth/m4-r264"
+}
