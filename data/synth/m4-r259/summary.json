@@ -1,0 +1,107 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 352ffdd77",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 16,
+  "pool_dedup": {
+    "prior": 0,
+    "dup": 0,
+    "prefilter_prior": 0,
+    "prefilter_eval": 0
+  },
+  "pool_sec": 0.8,
+  "pool_repos": [
+    {
+      "repair_pool": "mutation-repair-pool-m4-r259.jsonl",
+      "candidates": 16,
+      "kept_after_dedup": 16,
+      "selected": 16
+    }
+  ],
+  "defines": 16,
+  "defines_planned": 16,
+  "workers": 8,
+  "wall_sec": 268.0,
+  "runs": 1,
+  "usage": {
+    "prompt_tokens": 14030,
+    "completion_tokens": 100159,
+    "calls": 14
+  },
+  "contexts": 16,
+  "attempts": 14,
+  "accepted": 3,
+  "dropped_abs_path": 0,
+  "content_dedup": {
+    "input": 16,
+    "kept": 14,
+    "drop_target_prior": 2,
+    "drop_target_round": 0,
+    "drop_traj_prior": 0,
+    "drop_traj_round": 0
+  },
+  "labels": {
+    "ROLLBACK": 11,
+    "KEEP_SUSPECT": 1,
+    "KEEP": 1,
+    "KEEP_WEAK": 1
+  },
+  "tasks": {
+    "repair": {
+      "n": 14,
+      "judged": 14,
+      "schema_ok": 14,
+      "pass": 3,
+      "pass_rate_judged": 0.214,
+      "exact": 0,
+      "labels": {
+        "ROLLBACK": 11,
+        "KEEP_SUSPECT": 1,
+        "KEEP": 1,
+        "KEEP_WEAK": 1
+      },
+      "fail_reasons": {
+        "behavior-diff": 11
+      },
+      "latency_p50": 47.79,
+      "by_repo": {
+        "aura-runner": {
+          "n": 14,
+          "pass": 3
+        }
+      },
+      "behavior": {
+        "fail": 11,
+        "pass": 2,
+        "no-signal": 1
+      },
+      "by_source": {
+        "mutation": {
+          "n": 14,
+          "pass": 3,
+          "tiers": {
+            "ROLLBACK": 11,
+            "KEEP_SUSPECT": 1,
+            "KEEP": 1,
+            "KEEP_WEAK": 1
+          }
+        }
+      },
+      "by_injection": {}
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 109606,
+    "rows_added": 33,
+    "warnings": [],
+    "data_bytes": 131849717
+  }
+}
