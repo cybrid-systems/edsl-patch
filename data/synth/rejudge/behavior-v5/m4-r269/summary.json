@@ -1,0 +1,45 @@
+{
+  "gate": "behavior-v5",
+  "round": "m4-r269",
+  "fills": 13,
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "before_labels": {
+    "KEEP": 3,
+    "KEEP_SUSPECT": 1,
+    "ROLLBACK": 9
+  },
+  "after_tiers": {
+    "keep_strong": 3,
+    "keep_suspect": 1,
+    "rollback": 9
+  },
+  "after_labels": {
+    "KEEP": 3,
+    "KEEP_SUSPECT": 1,
+    "ROLLBACK": 9
+  },
+  "change": {
+    "same": 13,
+    "down": 0,
+    "up": 0
+  },
+  "transitions": {
+    "KEEP->KEEP": 3,
+    "KEEP_SUSPECT->KEEP_SUSPECT": 1,
+    "ROLLBACK->ROLLBACK": 9
+  },
+  "new_status": {
+    "fail:not-applied@behavior-v5": 2,
+    "fail@behavior-v5": 7,
+    "pass:exact@behavior-v5": 2,
+    "pass@behavior-v5": 2
+  },
+  "behavior_sources": {
+    "exact": 2,
+    "not-applied": 2,
+    "stored:behavior-v5": 9
+  },
+  "static_suspects": 10,
+  "with_callsites": 2,
+  "repo_root": null
+}
