@@ -1,0 +1,101 @@
+{
+  "model": "MiniMax-M4",
+  "host": "aura nightly 352ffdd77",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "samples_per_prompt": 1,
+  "sample_temperatures": [
+    0.2,
+    0.7,
+    1.0,
+    1.2
+  ],
+  "pool_candidates": 16,
+  "pool_dedup": {
+    "prior": 0,
+    "dup": 0,
+    "prefilter_prior": 0,
+    "prefilter_eval": 0
+  },
+  "pool_sec": 14.5,
+  "pool_repos": [
+    {
+      "repair_pool": "mutation-repair-pool-m4-r424.jsonl",
+      "candidates": 16,
+      "kept_after_dedup": 16,
+      "selected": 16
+    }
+  ],
+  "defines": 11,
+  "defines_planned": 16,
+  "workers": 8,
+  "wall_sec": 356.2,
+  "runs": 2,
+  "usage": {
+    "prompt_tokens": 7439,
+    "completion_tokens": 93158,
+    "calls": 9
+  },
+  "contexts": 11,
+  "attempts": 9,
+  "accepted": 1,
+  "dropped_abs_path": 0,
+  "content_dedup": {
+    "input": 11,
+    "kept": 9,
+    "drop_target_prior": 2,
+    "drop_target_round": 0,
+    "drop_traj_prior": 0,
+    "drop_traj_round": 0
+  },
+  "labels": {
+    "ROLLBACK": 8,
+    "KEEP_WEAK": 1
+  },
+  "tasks": {
+    "repair": {
+      "n": 9,
+      "judged": 9,
+      "schema_ok": 7,
+      "pass": 1,
+      "pass_rate_judged": 0.111,
+      "exact": 0,
+      "labels": {
+        "ROLLBACK": 8,
+        "KEEP_WEAK": 1
+      },
+      "fail_reasons": {
+        "truncated": 2,
+        "behavior-diff": 6
+      },
+      "latency_p50": 67.91,
+      "by_repo": {
+        "aura-runner": {
+          "n": 9,
+          "pass": 1
+        }
+      },
+      "behavior": {
+        "no-signal": 1,
+        "fail": 6
+      },
+      "by_source": {
+        "mutation": {
+          "n": 9,
+          "pass": 1,
+          "tiers": {
+            "ROLLBACK": 8,
+            "KEEP_WEAK": 1
+          }
+        }
+      },
+      "by_injection": {}
+    }
+  },
+  "store": {
+    "layout": "synth-round-v2 (#46)",
+    "bytes_added": 57626,
+    "rows_added": 21,
+    "warnings": [],
+    "data_bytes": 174716509
+  }
+}
