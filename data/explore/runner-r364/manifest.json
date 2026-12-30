@@ -1,0 +1,42 @@
+{
+  "format": "runner-explore-v1",
+  "issue": 101,
+  "written_once": true,
+  "created": "2026-12-30T22:21:27+0800",
+  "command": "scripts/explore_runner.py",
+  "teacher": "MiniMax-M4",
+  "system_prompt_sha256": "f2b81584537226c35e75fcbc0521fcf115197e7d0bc1e9bae6748c5bd11afe74",
+  "repo": "aura-runner",
+  "commit": "0ff3b86fe14b898ab7f9215d0a4d0236da4ba261",
+  "eval": {
+    "version": "v1+v2",
+    "sha256": "2dd4dc86b57dd2f70e26753d56e98ee62d6891b94f5b5d675ce06f608c317cca"
+  },
+  "files": {
+    "intents.jsonl": {
+      "bytes": 35491,
+      "rows": 8,
+      "sha256": "78a1160b46d8e60cac3aa0a2414c2f0c6a544716a3b06541e6f4efe7de37ed29"
+    },
+    "trajectories.jsonl": {
+      "bytes": 69055,
+      "rows": 10,
+      "sha256": "72a27d2e253cbd42a42bf58dde6cf414f5364ec58bf58300ee0457f77a0ef82a"
+    },
+    "pairs.jsonl": {
+      "bytes": 7958,
+      "rows": 1,
+      "sha256": "546fa8c23411a87219e1b5e5639ec30a0f5df9b566026ccf944ed164b61f0ac9"
+    },
+    "sft.jsonl": {
+      "bytes": 8332,
+      "rows": 1,
+      "sha256": "034499cf032e8eac52c90444b308c82e7b8dc84c00e46a7cc77ff8d439356706"
+    },
+    "summary.json": {
+      "bytes": 1761,
+      "rows": 1,
+      "sha256": "18ff8792721d76097541d71e8e0cd12700a53539039fccf8a914af6e3c589270"
+    }
+  }
+}
